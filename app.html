@@ -826,7 +826,7 @@ body[data-page="documento"] .notif-container{bottom:96px}
     Impostazioni
   </div>
   <div class="sidebar-footer">
-    <p>Studio Tecnico Vitale · Gestionale<br><span class="versione" title="Data dell’ultimo aggiornamento del gestionale">Versione del 06/12/2026 ore 22:38<script>if(window.__STV_FONTE==="server")document.write(" · copia di riserva")</script></span></p>
+    <p>Studio Tecnico Vitale · Gestionale<br><span class="versione" title="Data dell’ultimo aggiornamento del gestionale">Versione del 07/12/2026 ore 08:22<script>if(window.__STV_FONTE==="server")document.write(" · copia di riserva")</script></span></p>
   </div>
 </nav>
 <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar(false)"></div>
@@ -6919,7 +6919,7 @@ function emailCliente(p){
   if(!to){ const c=clienteParcella(p); const cl=ensureClienti().find(x=>_chiaviCliente(x).includes(c.key)); if(cl&&cl.email) to=cl.email; }
   return to;
 }
-function parcelleDaIncassare(){
+function incassiAperti(){
   const oggi=new Date(); oggi.setHours(12,0,0,0);
   return (DB.parcelle||[]).filter(p=>p.stato==='inviato').map(p=>{
     const sc=scadenzaParcella(p), rit=sc?Math.floor((oggi-sc)/864e5):0;
@@ -6929,11 +6929,11 @@ function parcelleDaIncassare(){
 }
 function aggiornaBadgeIncassi(){
   const b=document.getElementById('badge-inc'); if(!b) return;
-  const n=parcelleDaIncassare().filter(x=>x.rit>0).length; b.textContent=n; b.classList.toggle('show',n>0);
+  const n=incassiAperti().filter(x=>x.rit>0).length; b.textContent=n; b.classList.toggle('show',n>0);
 }
 function renderIncassi(){
   const box=document.getElementById('incassi-content'); if(!box) return;
-  const L=parcelleDaIncassare(), tot=L.reduce((s,x)=>s+x.imp,0), scad=L.filter(x=>x.rit>0), totScad=scad.reduce((s,x)=>s+x.imp,0);
+  const L=incassiAperti(), tot=L.reduce((s,x)=>s+x.imp,0), scad=L.filter(x=>x.rit>0), totScad=scad.reduce((s,x)=>s+x.imp,0);
   const perCliente={}; L.forEach(x=>{ const k=x.cli.key; (perCliente[k]=perCliente[k]||{nome:x.cli.nome,imp:0,n:0,rit:0}); perCliente[k].imp+=x.imp; perCliente[k].n++; perCliente[k].rit=Math.max(perCliente[k].rit,x.rit); });
   const clienti=Object.values(perCliente).sort((a,b)=>b.imp-a.imp);
   const d=v=>v?fmtDateShort(new Date(v).toISOString().slice(0,10)):'—';
@@ -6963,7 +6963,7 @@ function renderIncassi(){
 }
 async function sollecitaParcella(id){
   const p=DB.parcelle.find(x=>x.id===id); if(!p) return;
-  const x=parcelleDaIncassare().find(y=>y.p.id===id)||{imp:importoParcella(p),rit:0,sol:[]};
+  const x=incassiAperti().find(y=>y.p.id===id)||{imp:importoParcella(p),rit:0,sol:[]};
   let to=prompt(`Sollecito per l'avviso n. ${p.numero||''} (${fmt(x.imp)}).\nA quale indirizzo mandarlo? (la bozza si apre in Gmail e la invii tu)`,emailCliente(p));
   if(to===null) return; to=to.trim();
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+(\s*[,;]\s*[^@\s]+@[^@\s]+\.[^@\s]+)*$/.test(to)){ notify('Indirizzo email non valido','error'); return; }
