@@ -730,6 +730,12 @@ body[data-page="documento"] .notif-container{bottom:96px}
 #cx-root .cx-spese .sposta-spesa{border:1px solid #d6eef7;background:#fff;color:#0b6f93;border-radius:5px;width:24px;height:26px;cursor:pointer;font-size:13px;padding:0}
 #cx-root .cx-spese .sposta-spesa:disabled{opacity:.3;cursor:default}
 @media(max-width:700px){#cx-root .righe-grid.spese-grid{grid-template-columns:1fr 60px 70px 80px 80px}}
+#cx-root .cx-spese .spesa-d{min-height:30px;padding:6px 8px;font-size:13px;border:1px solid var(--paper-border,#ddd);border-radius:6px;background:#fff;outline:none;white-space:nowrap;overflow-x:auto;line-height:1.35}
+#cx-root .cx-spese .spesa-d:focus{border-color:#129bc5;box-shadow:0 0 0 2px rgba(18,155,197,.15)}
+#cx-root .cx-spese .spesa-d:empty:before{content:attr(data-ph);color:#9aa5aa}
+#cx-root .spese-barra{margin:0 0 8px;border-radius:6px}
+#cx-root .spese-barra .rt-lab{font-size:12px;color:var(--ink-soft);margin-right:4px}
+#cx-root .spese-barra{border:1px solid var(--paper-border,#ddd)}
 
 .att-sum{margin-top:6px;color:var(--ink-mid)}
 .att-box{margin-top:12px;border-top:1px solid var(--paper-border);padding-top:6px}
@@ -837,7 +843,7 @@ body[data-page="documento"] .notif-container{bottom:96px}
     Impostazioni
   </div>
   <div class="sidebar-footer">
-    <p>Studio Tecnico Vitale · Gestionale<br><span class="versione" title="Data dell’ultimo aggiornamento del gestionale">Versione del 07/12/2026 ore 18:18<script>if(window.__STV_FONTE==="server")document.write(" · copia di riserva")</script></span></p>
+    <p>Studio Tecnico Vitale · Gestionale<br><span class="versione" title="Data dell’ultimo aggiornamento del gestionale">Versione del 07/12/2026 ore 18:25<script>if(window.__STV_FONTE==="server")document.write(" · copia di riserva")</script></span></p>
   </div>
 </nav>
 <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar(false)"></div>
@@ -2013,6 +2019,7 @@ body[data-page="documento"] .notif-container{bottom:96px}
         <div class="cx-spese" id="cx-speseBox">
           <div class="cx-spese-head"><b>Spese a carico del committente</b><small>diritti di segreteria, sanzioni, diritti catastali, marche da bollo… anticipate per conto del cliente e non soggette a IVA (art. 15 D.P.R. 633/1972). Nel documento compaiono in un riepilogo separato dalle competenze.</small></div>
           <div class="righe-grid spese-grid righe-lab"><span>Descrizione</span><span>Quantità</span><span>€ cad.</span><span>Importo €</span><span></span></div>
+          <div class="rt-bar spese-barra" id="cx-speseBarra"></div>
           <div id="cx-speseRighe"></div>
           <div class="cx-spese-add">
             <button type="button" class="btn btn-primary btn-sm" data-spesa="">+ Riga spesa</button>
@@ -5532,10 +5539,22 @@ function bind(){
     const mv=e.target.closest('[data-sposta-spesa]'); if(mv){ righeSpeseModifica(); const i=Number(mv.dataset.spostaSpesa), j=i+Number(mv.dataset.dir); if(j<0||j>=state.spese.length) return; [state.spese[i],state.spese[j]]=[state.spese[j],state.spese[i]]; renderSpese(); calculate(); const b=$('speseRighe').querySelector(`[data-sposta-spesa="${j}"][data-dir="${mv.dataset.dir}"]`); if(b&&!b.disabled) b.focus(); return; }
     const r=e.target.closest('[data-rimuovi-spesa]'); if(r){ righeSpeseModifica(); state.spese.splice(Number(r.dataset.rimuoviSpesa),1); renderSpese(); calculate(); }
   });
+  // barra di formattazione per le descrizioni delle spese (grassetto, corsivo, colori)
+  let spesaAttiva=null;
+  $('speseRighe').addEventListener('focusin',e=>{ const d=e.target.closest('.spesa-d'); if(d) spesaAttiva=d; });
+  $('speseRighe').addEventListener('keydown',e=>{ if(e.key==='Enter'&&e.target.closest('.spesa-d')) e.preventDefault(); });
+  $('speseRighe').addEventListener('paste',e=>{ if(!e.target.closest('.spesa-d')) return; e.preventDefault(); document.execCommand('insertText',false,((e.clipboardData||window.clipboardData).getData('text/plain')||'').replace(/\s*\n\s*/g,' ')); });
+  const barra=$('speseBarra');
+  barra.innerHTML=`<span class="rt-lab">Testo selezionato:</span><button type="button" data-cmd="bold" title="Grassetto"><b>G</b></button><button type="button" data-cmd="italic" title="Corsivo"><i>C</i></button><button type="button" data-cmd="underline" title="Sottolineato"><u>S</u></button><span class="rt-sep"></span>${RT_COLORI.map(c=>`<button type="button" class="rt-col" data-color="${c[0]}" title="${c[1]}" style="background:${c[0]}"></button>`).join('')}<label class="rt-pick" title="Altro colore"><input type="color" value="#c0392b"></label><span class="rt-sep"></span><button type="button" data-cmd="removeFormat" title="Togli formattazione">✕ stile</button>`;
+  const applica=fn=>{ const d=spesaAttiva&&document.body.contains(spesaAttiva)?spesaAttiva:null; if(!d){ notify('Seleziona prima il testo di una spesa','info'); return; } d.focus(); fn(); d.dispatchEvent(new Event('input',{bubbles:true})); };
+  barra.querySelectorAll('button').forEach(b=>{ b.addEventListener('mousedown',e=>e.preventDefault()); b.addEventListener('click',()=>applica(()=>{ if(b.dataset.color){ document.execCommand('styleWithCSS',false,true); document.execCommand('foreColor',false,b.dataset.color); } else document.execCommand(b.dataset.cmd,false,null); })); });
+  const pk=barra.querySelector('.rt-pick input'); let selSp=null;
+  pk.addEventListener('mousedown',()=>{ selSp=window.getSelection().rangeCount?window.getSelection().getRangeAt(0).cloneRange():null; });
+  pk.addEventListener('input',()=>applica(()=>{ if(selSp){ const s=window.getSelection(); s.removeAllRanges(); s.addRange(selSp); } document.execCommand('styleWithCSS',false,true); document.execCommand('foreColor',false,pk.value); }));
   $('speseRighe').addEventListener('input',e=>{
     const g=e.target.closest('[data-spesa-i]'); if(!g) return; righeSpeseModifica();
     const r=state.spese[Number(g.dataset.spesaI)]; if(!r) return;
-    r.d=g.querySelector('.spesa-d').value; r.q=g.querySelector('.spesa-q').value; r.p=g.querySelector('.spesa-p').value;
+    const dEl=g.querySelector('.spesa-d'), html=sanitizeHtml(dEl.innerHTML); r.d=!dEl.textContent.trim()?'':isHtml(html)?html:dEl.textContent; r.q=g.querySelector('.spesa-q').value; r.p=g.querySelector('.spesa-p').value;
     const imp=g.querySelector('.spesa-imp'), calc=spesaCalcolata(r);
     if(calc){ r.imp=Math.round(Number(r.q)*Number(r.p)*100)/100; imp.value=r.imp.toFixed(2); } else r.imp=Number(imp.value||0);
     imp.readOnly=calc; imp.classList.toggle('calcolato',calc);
@@ -5552,12 +5571,14 @@ function righeSpese(){
   return [{d:$('exemptExpensesDescription').value.trim()||'Spese anticipate in nome e per conto del committente',q:$('exemptQta').value,p:$('exemptPrezzo').value,imp}];
 }
 function righeSpeseModifica(){ if(!speseNuove()) state.spese=righeSpese().map(r=>({...r})); }
-function etichettaSpesa(r){ const d=String(r.d||'').trim()||'Spesa anticipata'; return spesaCalcolata(r)?componiRiga(d,Number(r.q),Number(r.p),''):d; }
-function speseDoc(){ return righeSpese().filter(r=>Math.abs(Number(r.imp||0))>=0.005).map(r=>({l:etichettaSpesa(r),v:Math.round(Number(r.imp||0)*100)/100})); }
+function suffissoSpesa(r){ return spesaCalcolata(r)?componiRiga('X',Number(r.q),Number(r.p),'').slice(1):''; }
+function etichettaSpesa(r){ const d=plain(r.d).trim()||'Spesa anticipata'; return d+suffissoSpesa(r); }
+function htmlSpesa(r){ if(!isHtml(r.d)||!plain(r.d).trim()) return null; return sanitizeHtml(r.d)+esc(suffissoSpesa(r)); }
+function speseDoc(){ return righeSpese().filter(r=>Math.abs(Number(r.imp||0))>=0.005).map(r=>({l:etichettaSpesa(r),h:htmlSpesa(r),v:Math.round(Number(r.imp||0)*100)/100})); }
 function renderSpese(){
   const box=$('speseRighe'); if(!box) return;
   const L=righeSpese();
-  box.innerHTML=L.length?L.map((r,i)=>{ const c=spesaCalcolata(r); return `<div class="righe-grid spese-grid" data-spesa-i="${i}"><input class="spesa-d" value="${esc(r.d||'')}" placeholder="Descrizione della spesa"><input class="spesa-q" type="number" min="0" step="any" value="${esc(String(r.q??''))}" placeholder="—"><input class="spesa-p" type="number" min="0" step="0.01" value="${esc(String(r.p??''))}" placeholder="—"><input class="spesa-imp${c?' calcolato':''}" type="number" step="0.01" value="${Number(r.imp||0).toFixed(2)}"${c?' readonly':''}><span class="spesa-az"><button type="button" class="sposta-spesa" title="Sposta su" data-sposta-spesa="${i}" data-dir="-1"${i===0?' disabled':''}>↑</button><button type="button" class="sposta-spesa" title="Sposta giù" data-sposta-spesa="${i}" data-dir="1"${i===L.length-1?' disabled':''}>↓</button><button type="button" class="rimuovi-spesa" title="Elimina la riga" data-rimuovi-spesa="${i}">✕</button></span></div>`; }).join(''):'<p class="field-hint" style="margin:4px 0 8px">Nessuna spesa. Usa i pulsanti qui sotto per aggiungerne.</p>';
+  box.innerHTML=L.length?L.map((r,i)=>{ const c=spesaCalcolata(r); return `<div class="righe-grid spese-grid" data-spesa-i="${i}"><div class="spesa-d" contenteditable="true" data-ph="Descrizione della spesa">${rich(r.d||'')}</div><input class="spesa-q" type="number" min="0" step="any" value="${esc(String(r.q??''))}" placeholder="—"><input class="spesa-p" type="number" min="0" step="0.01" value="${esc(String(r.p??''))}" placeholder="—"><input class="spesa-imp${c?' calcolato':''}" type="number" step="0.01" value="${Number(r.imp||0).toFixed(2)}"${c?' readonly':''}><span class="spesa-az"><button type="button" class="sposta-spesa" title="Sposta su" data-sposta-spesa="${i}" data-dir="-1"${i===0?' disabled':''}>↑</button><button type="button" class="sposta-spesa" title="Sposta giù" data-sposta-spesa="${i}" data-dir="1"${i===L.length-1?' disabled':''}>↓</button><button type="button" class="rimuovi-spesa" title="Elimina la riga" data-rimuovi-spesa="${i}">✕</button></span></div>`; }).join(''):'<p class="field-hint" style="margin:4px 0 8px">Nessuna spesa. Usa i pulsanti qui sotto per aggiungerne.</p>';
 }
 function syncSpese(){
   if(speseNuove()){ const tot=state.spese.reduce((a,r)=>a+Number(r.imp||0),0); $('exemptExpenses').value=(Math.round(tot*100)/100).toFixed(2); const el=document.getElementById('cx-speseTot'); if(el) el.textContent=EURO.format(tot); return; }
@@ -5744,7 +5765,7 @@ function renderDocument(t){
   const numero=$('numero').value.trim();
   const logo=studio.logo?`<img class="doc-logo" src="${studio.logo}" alt="${esc(studio.nome||'Studio Tecnico Vitale')}">`:`<div class="doc-brand-text">${esc(studio.nome||'Studio Tecnico Vitale')}</div>`;
   const footer=`<b>${esc(studio.nome||'Studio Tecnico Vitale')} ${esc(studio.titolare?'· '+studio.titolare:'geom. Federico')}</b> · ${esc(studio.indirizzo||'Via Don Enrico Girardi n° 4')} · ${esc(studio.comune||'37137 Verona (VR)')}<br>${[studio.tel?'Tel. '+studio.tel:'',studio.cell?'Cell. '+studio.cell:'',studio.email,studio.piva?'P.IVA '+studio.piva:''].filter(Boolean).map(esc).join(' · ')}<br><b>WWW.STUDIOTECNICOVITALE.IT</b>`;
-  $('documentPreview').innerHTML=`<div class="doc-brand">${logo}</div><div class="doc-recipient-row"><div><div class="doc-date">VERONA, ${fmtDataDoc($('data').value)}</div>${numero?`<div class="doc-numero">${docType===TIPO_AVVISO?'Avviso':docType===TIPO_SPEC?'Specifica':'Documento'} n. ${esc(numero)}</div>`:''}</div><div class="doc-client"><b>Committente:</b> ${esc(clientFirst)}${clientRest}${place?`<span class="doc-place">${esc(place)}</span>`:''}${taxLine?`<span class="doc-client-tax">${taxLine}</span>`:''}</div></div><div class="doc-header"><h2>${esc(docType)}</h2><p class="doc-project-title">${esc(title)}</p></div><section class="doc-assignment"><h3>Oggetto dell’incarico</h3>${headline?`<div class="assignment-headline rich">${headline}</div>`:''}${plain(assignmentIntro).trim()?`<div class="assignment-intro rich">${rich(assignmentIntro)}</div>`:''}</section>${items||'<div class="doc-empty">Aggiungi una o più voci per comporre il documento finale.</div>'}${state.items.length?`<div class="doc-section"><h3>${t.separate?'Riepilogo delle competenze':'Riepilogo economico complessivo'}</h3><table class="calc-table"><tbody>${summaryRows}</tbody>${t.separate?`<tfoot><tr><td>${etichettaCompetenze(isSpec(),t)}</td><td>${EURO.format(t.competenze)}</td></tr>${t.rit?`<tr class="rit-row"><td>Ritenuta d'acconto 20% (art. 25 D.P.R. 600/1973)</td><td>− ${EURO.format(t.rit)}</td></tr><tr><td>Netto competenze</td><td>${EURO.format(t.competenze-t.rit)}</td></tr>`:''}</tfoot></table></div><div class="doc-section"><h3>Riepilogo delle spese a carico del committente</h3><table class="calc-table spese-tab"><tbody>${speseDoc().map(r=>`<tr><td>${esc(r.l)}</td><td>${EURO.format(r.v)}</td></tr>`).join('')}</tbody><tfoot><tr><td>${ETICH_TOT_SPESE}</td><td>${EURO.format(t.exempt)}</td></tr></tfoot></table><div class="doc-totale-finale"><span>${etichettaFinale(isSpec(),t)}</span><span>${EURO.format(t.rit?t.netto:t.grand)}</span></div></div>`:`<tfoot><tr><td>${etichettaTotale(isSpec(),t)}</td><td>${EURO.format(t.grand)}</td></tr>${ritRows}</tfoot></table></div>`}`:''}${bankMarkup}${termsMarkup}<div class="doc-studio-footer">${footer}</div>`;
+  $('documentPreview').innerHTML=`<div class="doc-brand">${logo}</div><div class="doc-recipient-row"><div><div class="doc-date">VERONA, ${fmtDataDoc($('data').value)}</div>${numero?`<div class="doc-numero">${docType===TIPO_AVVISO?'Avviso':docType===TIPO_SPEC?'Specifica':'Documento'} n. ${esc(numero)}</div>`:''}</div><div class="doc-client"><b>Committente:</b> ${esc(clientFirst)}${clientRest}${place?`<span class="doc-place">${esc(place)}</span>`:''}${taxLine?`<span class="doc-client-tax">${taxLine}</span>`:''}</div></div><div class="doc-header"><h2>${esc(docType)}</h2><p class="doc-project-title">${esc(title)}</p></div><section class="doc-assignment"><h3>Oggetto dell’incarico</h3>${headline?`<div class="assignment-headline rich">${headline}</div>`:''}${plain(assignmentIntro).trim()?`<div class="assignment-intro rich">${rich(assignmentIntro)}</div>`:''}</section>${items||'<div class="doc-empty">Aggiungi una o più voci per comporre il documento finale.</div>'}${state.items.length?`<div class="doc-section"><h3>${t.separate?'Riepilogo delle competenze':'Riepilogo economico complessivo'}</h3><table class="calc-table"><tbody>${summaryRows}</tbody>${t.separate?`<tfoot><tr><td>${etichettaCompetenze(isSpec(),t)}</td><td>${EURO.format(t.competenze)}</td></tr>${t.rit?`<tr class="rit-row"><td>Ritenuta d'acconto 20% (art. 25 D.P.R. 600/1973)</td><td>− ${EURO.format(t.rit)}</td></tr><tr><td>Netto competenze</td><td>${EURO.format(t.competenze-t.rit)}</td></tr>`:''}</tfoot></table></div><div class="doc-section"><h3>Riepilogo delle spese a carico del committente</h3><table class="calc-table spese-tab"><tbody>${speseDoc().map(r=>`<tr><td>${r.h||esc(r.l)}</td><td>${EURO.format(r.v)}</td></tr>`).join('')}</tbody><tfoot><tr><td>${ETICH_TOT_SPESE}</td><td>${EURO.format(t.exempt)}</td></tr></tfoot></table><div class="doc-totale-finale"><span>${etichettaFinale(isSpec(),t)}</span><span>${EURO.format(t.rit?t.netto:t.grand)}</span></div></div>`:`<tfoot><tr><td>${etichettaTotale(isSpec(),t)}</td><td>${EURO.format(t.grand)}</td></tr>${ritRows}</tfoot></table></div>`}`:''}${bankMarkup}${termsMarkup}<div class="doc-studio-footer">${footer}</div>`;
 }
 
 // ── Campi salvati (stessa logica dell'app Codex) ──
@@ -6324,7 +6345,7 @@ function creaPdf(){
   const ricco=(html,x,w,size,o={})=>{ parseRich(html).forEach((p,pi)=>{ if(p.bullet){ spazio(pt(size)*1.5); font('normal',size,PDF_C.ink); doc.text(p.bullet,x,y+pt(size)*0.82); paragrafo(p.runs,x+5,w-5,size,o); } else if(!p.runs.length||!p.runs.some(r=>r.t.trim())){ y+=pt(size)*0.9; } else paragrafo(p.runs,x,w,size,o); }); };
   const titoloSezione=t=>{ spazio(22); y+=4; font('bold',11.5,PDF_C.azd); doc.text(pdfSafe(t).toUpperCase(),ML,y+4); y+=6.2; riga(PDF_C.az,0.5); y+=3.5; };
   const sottotitolo=t=>{ spazio(18); y+=2; font('bold',11,PDF_C.ink); doc.text(pdfSafe(t),ML,y+4); y+=7; };
-  const tabella=(rows,foot)=>{ rows.forEach(r=>{ spazio(8); font(r.b?'bold':'normal',9.5,r.c||PDF_C.ink); const lab=doc.splitTextToSize(pdfSafe(r.l),W-40); doc.text(lab,ML+1.5,y+4.6); font(r.b?'bold':'normal',9.5,r.c||PDF_C.ink); doc.text(pdfSafe(r.v),ML+W-1.5,y+4.6,{align:'right'}); y+=Math.max(7,lab.length*pt(9.5)*1.35+3.2); riga(PDF_C.line,0.25); }); if(foot){ spazio(8); font('bold',9.5,PDF_C.azd); doc.text(pdfSafe(foot.l),ML+1.5,y+4.6); doc.text(pdfSafe(foot.v),ML+W-1.5,y+4.6,{align:'right'}); y+=7; riga(PDF_C.line,0.25); } };
+  const tabella=(rows,foot)=>{ rows.forEach(r=>{ if(r.runs){ spazio(8); const y0=y; y+=1.85; paragrafo(r.runs,ML+1.5,W-40,9.5,{justify:false,lh:1.35,col:r.c||PDF_C.ink}); font('normal',9.5,r.c||PDF_C.ink); doc.text(pdfSafe(r.v),ML+W-1.5,y0+4.6,{align:'right'}); y=Math.max(y0+7,y+1.33); riga(PDF_C.line,0.25); return; } spazio(8); font(r.b?'bold':'normal',9.5,r.c||PDF_C.ink); const lab=doc.splitTextToSize(pdfSafe(r.l),W-40); doc.text(lab,ML+1.5,y+4.6); font(r.b?'bold':'normal',9.5,r.c||PDF_C.ink); doc.text(pdfSafe(r.v),ML+W-1.5,y+4.6,{align:'right'}); y+=Math.max(7,lab.length*pt(9.5)*1.35+3.2); riga(PDF_C.line,0.25); }); if(foot){ spazio(8); font('bold',9.5,PDF_C.azd); doc.text(pdfSafe(foot.l),ML+1.5,y+4.6); doc.text(pdfSafe(foot.v),ML+W-1.5,y+4.6,{align:'right'}); y+=7; riga(PDF_C.line,0.25); } };
 
   const m=modelloDocumento();
   // ── Intestazione ──
@@ -6382,7 +6403,7 @@ function creaPdf(){
       // ── Riepilogo delle spese a carico del committente (separato dalle competenze) ──
       y+=4; spazio(Math.max(36,22+m.spese.length*7.6+18));
       sottotitolo('Riepilogo delle spese a carico del committente');
-      tabella(m.spese.map(r=>({l:r.l,v:eur(r.v)})),{l:ETICH_TOT_SPESE,v:eur(t.exempt)});
+      tabella(m.spese.map(r=>({l:r.l,v:eur(r.v),runs:r.h?parseRich(r.h).flatMap((p,i)=>i?[{t:' '},...p.runs]:p.runs):null})),{l:ETICH_TOT_SPESE,v:eur(t.exempt)});
       y+=3; spazio(14);
       doc.setFillColor(238,248,252); doc.setDrawColor(184,232,246); doc.roundedRect(ML,y,W,10,2,2,'FD');
       font('bold',10.5,PDF_C.azd); doc.text(pdfSafe(etichettaFinale(m.spec,t)),ML+3,y+6.6); doc.text(pdfSafe(eur(t.rit?t.netto:t.grand)),ML+W-3,y+6.6,{align:'right'});
