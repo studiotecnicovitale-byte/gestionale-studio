@@ -725,6 +725,11 @@ body[data-page="documento"] .notif-container{bottom:96px}
 #cx-root .cx-spese .rimuovi-spesa{border:none;background:none;color:#b91c1c;font-size:16px;cursor:pointer}
 .cx-doc .calc-table.spese-tab tfoot td{color:#0b6f93}
 .cx-doc .doc-totale-finale{display:flex;justify-content:space-between;margin-top:10px;padding:10px 12px;background:#eef8fc;border-radius:8px;font-weight:700;color:#0b6f93}
+#cx-root .righe-grid.spese-grid{grid-template-columns:minmax(0,1fr) 80px 95px 110px 84px}
+#cx-root .spesa-az{display:flex;gap:2px;justify-content:flex-end}
+#cx-root .cx-spese .sposta-spesa{border:1px solid #d6eef7;background:#fff;color:#0b6f93;border-radius:5px;width:24px;height:26px;cursor:pointer;font-size:13px;padding:0}
+#cx-root .cx-spese .sposta-spesa:disabled{opacity:.3;cursor:default}
+@media(max-width:700px){#cx-root .righe-grid.spese-grid{grid-template-columns:1fr 60px 70px 80px 80px}}
 
 .att-sum{margin-top:6px;color:var(--ink-mid)}
 .att-box{margin-top:12px;border-top:1px solid var(--paper-border);padding-top:6px}
@@ -832,7 +837,7 @@ body[data-page="documento"] .notif-container{bottom:96px}
     Impostazioni
   </div>
   <div class="sidebar-footer">
-    <p>Studio Tecnico Vitale · Gestionale<br><span class="versione" title="Data dell’ultimo aggiornamento del gestionale">Versione del 07/12/2026 ore 17:58<script>if(window.__STV_FONTE==="server")document.write(" · copia di riserva")</script></span></p>
+    <p>Studio Tecnico Vitale · Gestionale<br><span class="versione" title="Data dell’ultimo aggiornamento del gestionale">Versione del 07/12/2026 ore 18:18<script>if(window.__STV_FONTE==="server")document.write(" · copia di riserva")</script></span></p>
   </div>
 </nav>
 <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar(false)"></div>
@@ -2007,7 +2012,7 @@ body[data-page="documento"] .notif-container{bottom:96px}
         </div>
         <div class="cx-spese" id="cx-speseBox">
           <div class="cx-spese-head"><b>Spese a carico del committente</b><small>diritti di segreteria, sanzioni, diritti catastali, marche da bollo… anticipate per conto del cliente e non soggette a IVA (art. 15 D.P.R. 633/1972). Nel documento compaiono in un riepilogo separato dalle competenze.</small></div>
-          <div class="righe-grid righe-lab"><span>Descrizione</span><span>Quantità</span><span>€ cad.</span><span>Importo €</span><span></span></div>
+          <div class="righe-grid spese-grid righe-lab"><span>Descrizione</span><span>Quantità</span><span>€ cad.</span><span>Importo €</span><span></span></div>
           <div id="cx-speseRighe"></div>
           <div class="cx-spese-add">
             <button type="button" class="btn btn-primary btn-sm" data-spesa="">+ Riga spesa</button>
@@ -5524,6 +5529,7 @@ function bind(){
   $('documentItems').addEventListener('click', handleItemAction);
   $('speseBox').addEventListener('click',e=>{
     const b=e.target.closest('[data-spesa]'); if(b){ righeSpeseModifica(); state.spese.push({d:b.dataset.spesa,q:b.dataset.prezzo?'1':'',p:b.dataset.prezzo||'',imp:Number(b.dataset.prezzo||0)}); renderSpese(); calculate(); const ins=$('speseRighe').querySelectorAll('.spesa-d'); const last=ins[ins.length-1]; if(last){ if(b.dataset.spesa) (ins[ins.length-1].closest('.righe-grid').querySelector(b.dataset.prezzo?'.spesa-q':'.spesa-imp')||last).focus(); else last.focus(); } return; }
+    const mv=e.target.closest('[data-sposta-spesa]'); if(mv){ righeSpeseModifica(); const i=Number(mv.dataset.spostaSpesa), j=i+Number(mv.dataset.dir); if(j<0||j>=state.spese.length) return; [state.spese[i],state.spese[j]]=[state.spese[j],state.spese[i]]; renderSpese(); calculate(); const b=$('speseRighe').querySelector(`[data-sposta-spesa="${j}"][data-dir="${mv.dataset.dir}"]`); if(b&&!b.disabled) b.focus(); return; }
     const r=e.target.closest('[data-rimuovi-spesa]'); if(r){ righeSpeseModifica(); state.spese.splice(Number(r.dataset.rimuoviSpesa),1); renderSpese(); calculate(); }
   });
   $('speseRighe').addEventListener('input',e=>{
@@ -5551,7 +5557,7 @@ function speseDoc(){ return righeSpese().filter(r=>Math.abs(Number(r.imp||0))>=0
 function renderSpese(){
   const box=$('speseRighe'); if(!box) return;
   const L=righeSpese();
-  box.innerHTML=L.length?L.map((r,i)=>{ const c=spesaCalcolata(r); return `<div class="righe-grid" data-spesa-i="${i}"><input class="spesa-d" value="${esc(r.d||'')}" placeholder="Descrizione della spesa"><input class="spesa-q" type="number" min="0" step="any" value="${esc(String(r.q??''))}" placeholder="—"><input class="spesa-p" type="number" min="0" step="0.01" value="${esc(String(r.p??''))}" placeholder="—"><input class="spesa-imp${c?' calcolato':''}" type="number" step="0.01" value="${Number(r.imp||0).toFixed(2)}"${c?' readonly':''}><button type="button" class="rimuovi-spesa" title="Elimina la riga" data-rimuovi-spesa="${i}">✕</button></div>`; }).join(''):'<p class="field-hint" style="margin:4px 0 8px">Nessuna spesa. Usa i pulsanti qui sotto per aggiungerne.</p>';
+  box.innerHTML=L.length?L.map((r,i)=>{ const c=spesaCalcolata(r); return `<div class="righe-grid spese-grid" data-spesa-i="${i}"><input class="spesa-d" value="${esc(r.d||'')}" placeholder="Descrizione della spesa"><input class="spesa-q" type="number" min="0" step="any" value="${esc(String(r.q??''))}" placeholder="—"><input class="spesa-p" type="number" min="0" step="0.01" value="${esc(String(r.p??''))}" placeholder="—"><input class="spesa-imp${c?' calcolato':''}" type="number" step="0.01" value="${Number(r.imp||0).toFixed(2)}"${c?' readonly':''}><span class="spesa-az"><button type="button" class="sposta-spesa" title="Sposta su" data-sposta-spesa="${i}" data-dir="-1"${i===0?' disabled':''}>↑</button><button type="button" class="sposta-spesa" title="Sposta giù" data-sposta-spesa="${i}" data-dir="1"${i===L.length-1?' disabled':''}>↓</button><button type="button" class="rimuovi-spesa" title="Elimina la riga" data-rimuovi-spesa="${i}">✕</button></span></div>`; }).join(''):'<p class="field-hint" style="margin:4px 0 8px">Nessuna spesa. Usa i pulsanti qui sotto per aggiungerne.</p>';
 }
 function syncSpese(){
   if(speseNuove()){ const tot=state.spese.reduce((a,r)=>a+Number(r.imp||0),0); $('exemptExpenses').value=(Math.round(tot*100)/100).toFixed(2); const el=document.getElementById('cx-speseTot'); if(el) el.textContent=EURO.format(tot); return; }
