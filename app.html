@@ -3,7 +3,12 @@
 <html lang="it">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-title" content="Gestionale">
+<meta name="application-name" content="Gestionale">
+<link rel="apple-touch-icon" href="https://raw.githubusercontent.com/studiotecnicovitale-byte/gestionale-studio/main/icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="https://raw.githubusercontent.com/studiotecnicovitale-byte/gestionale-studio/main/icon-192.png">
 <title>Studio Tecnico Vitale — Gestionale</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
@@ -730,12 +735,80 @@ body[data-page="documento"] .notif-container{bottom:96px}
 #cx-root .cx-spese .sposta-spesa{border:1px solid #d6eef7;background:#fff;color:#0b6f93;border-radius:5px;width:24px;height:26px;cursor:pointer;font-size:13px;padding:0}
 #cx-root .cx-spese .sposta-spesa:disabled{opacity:.3;cursor:default}
 @media(max-width:700px){#cx-root .righe-grid.spese-grid{grid-template-columns:1fr 60px 70px 80px 80px}}
-#cx-root .cx-spese .spesa-d{min-height:30px;padding:6px 8px;font-size:13px;border:1px solid var(--paper-border,#ddd);border-radius:6px;background:#fff;outline:none;white-space:nowrap;overflow-x:auto;line-height:1.35}
+#cx-root .cx-spese .spesa-d{min-height:30px;padding:6px 8px;font-size:13px;border:1px solid var(--paper-border,#ddd);border-radius:6px;background:#fff;outline:none;white-space:normal;overflow-wrap:anywhere;line-height:1.35}
 #cx-root .cx-spese .spesa-d:focus{border-color:#129bc5;box-shadow:0 0 0 2px rgba(18,155,197,.15)}
 #cx-root .cx-spese .spesa-d:empty:before{content:attr(data-ph);color:#9aa5aa}
 #cx-root .spese-barra{margin:0 0 8px;border-radius:6px}
 #cx-root .spese-barra .rt-lab{font-size:12px;color:var(--ink-soft);margin-right:4px}
 #cx-root .spese-barra{border:1px solid var(--paper-border,#ddd)}
+
+/* ═══════════ TELEFONO E TABLET (Android, iPad mini) ═══════════ */
+/* schermi touch: niente zoom automatico di iOS sui campi, pulsanti comodi da toccare */
+@media (pointer:coarse){
+  input,select,textarea,.rt-ed,.spesa-d{font-size:16px!important}
+  .btn{min-height:40px}
+  .btn-sm{min-height:36px}
+  .nav-item{padding-top:11px;padding-bottom:11px}
+  #cx-root .righe-grid input,#cx-root .cx-spese .spesa-d{min-height:40px}
+  .rt-bar button{min-width:34px;height:32px}
+}
+@media(max-width:900px){
+  html{-webkit-text-size-adjust:100%}
+  .page-header p{gap:8px}
+  .page-header p>span[style*="display:flex"]{flex-wrap:wrap}
+  /* schede del documento: una sola riga scorrevole */
+  #cx-tabs{display:flex;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin:0 -16px;padding:0 16px}
+  #cx-tabs::-webkit-scrollbar{display:none}
+  #cx-tabs a{white-space:nowrap;flex:0 0 auto}
+  /* pulsante dettatura: tondo, piccolo, sopra la barra dei pulsanti */
+  body #dett-btn{right:14px;bottom:calc(18px + env(safe-area-inset-bottom));padding:0;width:50px;height:50px;border-radius:50%;justify-content:center;font-size:20px}
+  body #dett-btn span{display:none}
+  #dett-btn.on span{display:none}
+  body[data-page="documento"] #dett-btn{bottom:calc(var(--cx-bar-h,120px) + 12px)}
+  .cx-actionbar{padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+  .modal{max-height:calc(100dvh - 24px)}
+  .modal-overlay{padding:12px}
+}
+@media(max-width:600px){
+  .form-grid,.form-grid-3,#cx-root .form-grid,#cx-root .form-grid-3{grid-template-columns:1fr!important}
+  .page-header h1{font-size:24px;line-height:1.2}
+  .page-header p{flex-wrap:wrap}
+  .page-header .btn{padding:7px 10px}
+  /* righe di calcolo e spese: descrizione su tutta la riga, numeri sotto */
+  #cx-root .righe-grid,#cx-root .righe-grid.spese-grid{grid-template-columns:1fr 1fr 1.25fr auto;row-gap:6px;padding-bottom:8px;border-bottom:1px dashed #d6eef7}
+  #cx-root .righe-grid>:first-child{grid-column:1/-1}
+  #cx-root .righe-grid.righe-lab{border:0;padding:0;margin-bottom:2px}
+  #cx-root .righe-grid.righe-lab>:first-child{display:none}
+  #cx-root .righe-grid:last-of-type{border-bottom:0}
+  #cx-root .spesa-az{gap:4px}
+  #cx-root .cx-spese .sposta-spesa{width:34px;height:36px}
+  #cx-root .cx-spese .rimuovi-spesa{width:30px;height:36px}
+  #cx-root .cx-spese{padding:12px 10px}
+  #cx-root .cx-spese .spesa-d{white-space:normal;overflow:visible}
+  #cx-root .cx-spese-add .btn{flex:1 1 auto}
+  /* barra dei pulsanti del documento: su due righe, tutto visibile */
+  .cx-actionbar{display:grid!important;grid-template-columns:repeat(3,1fr);gap:6px!important;padding:8px 10px calc(8px + env(safe-area-inset-bottom))!important}
+  .cx-actionbar-tot{display:flex!important;flex-direction:column;justify-content:center;width:auto!important;min-width:0}
+  .cx-actionbar-tot span{font-size:9.5px!important;letter-spacing:.03em}
+  .cx-actionbar-tot strong{font-size:15px!important}
+  .cx-actionbar-btns{display:contents!important}
+  .cx-actionbar-btns .btn{width:100%;font-size:12.5px;line-height:1.15;padding:6px 4px;min-height:42px;white-space:normal;text-align:center;justify-content:center}
+  .cx-actionbar-btns .btn.hidden{display:none}
+  #pg-documento .page-content{padding-bottom:calc(var(--cx-bar-h,170px) + 30px)}
+  /* totali */
+  .cx-totals{grid-template-columns:1fr!important}
+  .cx-pdf-bar{flex-wrap:wrap;gap:8px}
+  .cx-pdf-bar span{flex:1 1 100%}
+  .kpi-value{font-size:17px}
+  .table-toolbar{flex-wrap:wrap}
+  .table-toolbar select{max-width:none;flex:1 1 45%}
+  .modal-footer{flex-wrap:wrap}
+  .modal-footer .btn{flex:1 1 auto}
+}
+/* anteprima PDF sui dispositivi touch: pagine disegnate come immagini */
+.cx-pdf-pagine{display:flex;flex-direction:column;gap:12px;background:#e9eef1;border-radius:12px;padding:10px}
+.cx-pdf-pagine canvas{width:100%;height:auto;background:#fff;box-shadow:0 4px 18px rgba(0,0,0,.12);border-radius:2px}
+.cx-pdf-pagine .cx-pdf-attesa{padding:30px;text-align:center;color:var(--ink-soft);font-size:14px}
 
 .att-sum{margin-top:6px;color:var(--ink-mid)}
 .att-box{margin-top:12px;border-top:1px solid var(--paper-border);padding-top:6px}
@@ -843,7 +916,7 @@ body[data-page="documento"] .notif-container{bottom:96px}
     Impostazioni
   </div>
   <div class="sidebar-footer">
-    <p>Studio Tecnico Vitale · Gestionale<br><span class="versione" title="Data dell’ultimo aggiornamento del gestionale">Versione del 07/12/2026 ore 18:31<script>if(window.__STV_FONTE==="server")document.write(" · copia di riserva")</script></span></p>
+    <p>Studio Tecnico Vitale · Gestionale<br><span class="versione" title="Data dell’ultimo aggiornamento del gestionale">Versione del 07/12/2026 ore 19:02<script>if(window.__STV_FONTE==="server")document.write(" · copia di riserva")</script></span></p>
   </div>
 </nav>
 <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar(false)"></div>
@@ -5522,6 +5595,8 @@ function setup(){
 }
 
 function bind(){
+  // altezza della barra dei pulsanti (su telefono va su due righe): serve a non coprire il contenuto
+  try{ const bar=document.querySelector('.cx-actionbar'); if(bar&&window.ResizeObserver) new ResizeObserver(()=>document.documentElement.style.setProperty('--cx-bar-h',bar.offsetHeight+'px')).observe(bar); }catch(e){}
   qa('.module-link').forEach(b => b.addEventListener('click', () => selectModule(b.dataset.module)));
   qa('[data-cat-mode]').forEach(b => b.addEventListener('click', () => { state.catMode=b.dataset.catMode; qa('[data-cat-mode]').forEach(x=>x.classList.toggle('active',x===b)); $('catMappale').classList.toggle('hidden',state.catMode!=='mappale'); $('catDocfa').classList.toggle('hidden',state.catMode!=='docfa'); calculate(); }));
   root.addEventListener('input', e => { if(e.target.closest('#cx-liberaRighe')) syncLibera(); if(e.target.closest('#cx-unitList')) syncUnits(false); if(e.target.closest('#cx-millesimiUnitList'))syncMillesimiUnits(false); if(e.target.closest('#cx-module-extra'))syncExtraControl(e); if(e.target.id==='cx-buildClass') renderBuildCoefficients(); if(e.target.closest('#cx-documentItems')) handleItemAmountInput(e); if(e.target.id==='cx-numero') aggiornaTitolo(); calculate(); });
@@ -6529,8 +6604,44 @@ function modelloDocumento(){
   };
 }
 let _anteprimaUrl=null;
+// Telefoni e tablet non mostrano un PDF dentro la pagina: lo disegno pagina per pagina con PDF.js
+const PDFJS_URL='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js', PDFJS_WORKER='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+function anteprimaTouch(){ try{ return matchMedia('(pointer:coarse)').matches||window.innerWidth<=900; }catch(e){ return false; } }
+let _pdfjsP=null;
+function caricaPdfJs(){
+  if(window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+  if(!_pdfjsP) _pdfjsP=new Promise((ok,ko)=>{ const s=document.createElement('script'); s.src=PDFJS_URL; s.onload=()=>{ try{ window.pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS_WORKER; ok(window.pdfjsLib); }catch(e){ ko(e); } }; s.onerror=()=>{ _pdfjsP=null; ko(new Error('visualizzatore PDF non raggiungibile')); }; document.head.appendChild(s); });
+  return _pdfjsP;
+}
+let _turnoAnteprima=0;
+async function anteprimaPagine(doc){
+  const fr=document.getElementById('cx-pdfFrame'); let box=document.getElementById('cx-pdfPagine');
+  if(!box){ box=document.createElement('div'); box.id='cx-pdfPagine'; box.className='cx-pdf-pagine'; fr.parentNode.insertBefore(box,fr); }
+  fr.style.display='none'; box.style.display='';
+  const turno=++_turnoAnteprima;
+  box.innerHTML='<div class="cx-pdf-attesa">Preparazione dell’anteprima…</div>';
+  try{
+    const lib=await caricaPdfJs();
+    const pdf=await lib.getDocument({data:new Uint8Array(doc.output('arraybuffer'))}).promise;
+    if(turno!==_turnoAnteprima) return;
+    const w=Math.max(280,box.clientWidth-20), dpr=Math.min(window.devicePixelRatio||1,2.5), tele=[];
+    for(let n=1;n<=pdf.numPages;n++){
+      const pg=await pdf.getPage(n); const v1=pg.getViewport({scale:1}); const vp=pg.getViewport({scale:w/v1.width*dpr});
+      const c=document.createElement('canvas'); c.width=Math.round(vp.width); c.height=Math.round(vp.height);
+      await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise; tele.push(c);
+      if(turno!==_turnoAnteprima) return;
+    }
+    box.innerHTML=''; tele.forEach(c=>box.appendChild(c));
+  }catch(e){
+    console.warn(e);
+    if(turno!==_turnoAnteprima) return;
+    box.innerHTML='<div class="cx-pdf-attesa">Anteprima non disponibile in questo momento.<br><br><button class="btn btn-primary btn-sm" onclick="CX.stampa()">⬇ Apri il PDF</button></div>';
+  }
+}
 function anteprimaPdf(){
   const fr=document.getElementById('cx-pdfFrame'); if(!fr) return;
+  if(anteprimaTouch()){ try{ anteprimaPagine(creaPdf()); }catch(e){ console.error(e); notify('Anteprima PDF non riuscita: '+e.message,'error'); } return; }
+  { const b=document.getElementById('cx-pdfPagine'); if(b) b.style.display='none'; fr.style.display=''; }
   try{ const doc=creaPdf(); if(_anteprimaUrl) URL.revokeObjectURL(_anteprimaUrl); _anteprimaUrl=URL.createObjectURL(doc.output('blob')); fr.src=_anteprimaUrl+'#toolbar=1&view=FitH'; }
   catch(e){ console.error(e); notify('Anteprima PDF non riuscita: '+e.message,'error'); }
 }
