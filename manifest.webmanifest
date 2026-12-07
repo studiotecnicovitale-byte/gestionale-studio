@@ -1,0 +1,31 @@
+{
+ "name": "Studio Tecnico Vitale – Gestionale",
+ "short_name": "Gestionale",
+ "id": "/",
+ "start_url": "https://gestionale-studio-vitale-2c8bc.web.app/",
+ "scope": "https://gestionale-studio-vitale-2c8bc.web.app/",
+ "display": "browser",
+ "background_color": "#ffffff",
+ "theme_color": "#ffffff",
+ "lang": "it",
+ "icons": [
+  {
+   "src": "https://raw.githubusercontent.com/studiotecnicovitale-byte/gestionale-studio/main/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "https://raw.githubusercontent.com/studiotecnicovitale-byte/gestionale-studio/main/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "https://raw.githubusercontent.com/studiotecnicovitale-byte/gestionale-studio/main/icon-maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
