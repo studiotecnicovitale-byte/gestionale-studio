@@ -843,7 +843,7 @@ body[data-page="documento"] .notif-container{bottom:96px}
     Impostazioni
   </div>
   <div class="sidebar-footer">
-    <p>Studio Tecnico Vitale · Gestionale<br><span class="versione" title="Data dell’ultimo aggiornamento del gestionale">Versione del 07/12/2026 ore 18:25<script>if(window.__STV_FONTE==="server")document.write(" · copia di riserva")</script></span></p>
+    <p>Studio Tecnico Vitale · Gestionale<br><span class="versione" title="Data dell’ultimo aggiornamento del gestionale">Versione del 07/12/2026 ore 18:31<script>if(window.__STV_FONTE==="server")document.write(" · copia di riserva")</script></span></p>
   </div>
 </nav>
 <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar(false)"></div>
@@ -5546,11 +5546,26 @@ function bind(){
   $('speseRighe').addEventListener('paste',e=>{ if(!e.target.closest('.spesa-d')) return; e.preventDefault(); document.execCommand('insertText',false,((e.clipboardData||window.clipboardData).getData('text/plain')||'').replace(/\s*\n\s*/g,' ')); });
   const barra=$('speseBarra');
   barra.innerHTML=`<span class="rt-lab">Testo selezionato:</span><button type="button" data-cmd="bold" title="Grassetto"><b>G</b></button><button type="button" data-cmd="italic" title="Corsivo"><i>C</i></button><button type="button" data-cmd="underline" title="Sottolineato"><u>S</u></button><span class="rt-sep"></span>${RT_COLORI.map(c=>`<button type="button" class="rt-col" data-color="${c[0]}" title="${c[1]}" style="background:${c[0]}"></button>`).join('')}<label class="rt-pick" title="Altro colore"><input type="color" value="#c0392b"></label><span class="rt-sep"></span><button type="button" data-cmd="removeFormat" title="Togli formattazione">✕ stile</button>`;
-  const applica=fn=>{ const d=spesaAttiva&&document.body.contains(spesaAttiva)?spesaAttiva:null; if(!d){ notify('Seleziona prima il testo di una spesa','info'); return; } d.focus(); fn(); d.dispatchEvent(new Event('input',{bubbles:true})); };
-  barra.querySelectorAll('button').forEach(b=>{ b.addEventListener('mousedown',e=>e.preventDefault()); b.addEventListener('click',()=>applica(()=>{ if(b.dataset.color){ document.execCommand('styleWithCSS',false,true); document.execCommand('foreColor',false,b.dataset.color); } else document.execCommand(b.dataset.cmd,false,null); })); });
-  const pk=barra.querySelector('.rt-pick input'); let selSp=null;
-  pk.addEventListener('mousedown',()=>{ selSp=window.getSelection().rangeCount?window.getSelection().getRangeAt(0).cloneRange():null; });
-  pk.addEventListener('input',()=>applica(()=>{ if(selSp){ const s=window.getSelection(); s.removeAllRanges(); s.addRange(selSp); } document.execCommand('styleWithCSS',false,true); document.execCommand('foreColor',false,pk.value); }));
+  // Formattazione senza execCommand (Safari lo gestisce in modo diverso): si avvolge la selezione in un elemento
+  let ultimaSel=null;
+  document.addEventListener('selectionchange',()=>{ const sel=getSelection(); if(!sel.rangeCount) return; const r=sel.getRangeAt(0); const n=r.commonAncestorContainer; const d=(n.nodeType===1?n:n.parentElement)?.closest?.('.spesa-d'); if(d&&$('speseRighe').contains(d)&&!r.collapsed){ ultimaSel=r.cloneRange(); spesaAttiva=d; } });
+  const formatta=(tipo,val)=>{
+    const d=spesaAttiva&&document.body.contains(spesaAttiva)?spesaAttiva:null, r=ultimaSel;
+    if(!d||!r||r.collapsed||!d.contains(r.commonAncestorContainer)){ notify('Seleziona prima con il mouse il testo della spesa da formattare','info'); return; }
+    if(tipo==='clear'){ const t=r.toString(); r.deleteContents(); r.insertNode(document.createTextNode(t)); d.innerHTML=rich(plain(sanitizeHtml(d.innerHTML))===d.textContent&&!d.querySelector('b,i,u,span')?d.textContent:sanitizeHtml(d.innerHTML)); }
+    else {
+      const el=tipo==='color'?document.createElement('span'):document.createElement(tipo);
+      if(tipo==='color') el.style.color=val;
+      el.appendChild(r.extractContents()); r.insertNode(el);
+      d.innerHTML=sanitizeHtml(d.innerHTML);
+    }
+    ultimaSel=null; getSelection().removeAllRanges();
+    d.dispatchEvent(new Event('input',{bubbles:true}));
+  };
+  const CMD={bold:'b',italic:'i',underline:'u',removeFormat:'clear'};
+  barra.querySelectorAll('button').forEach(b=>{ b.addEventListener('mousedown',e=>e.preventDefault()); b.addEventListener('click',()=>{ if(b.dataset.color) formatta('color',b.dataset.color); else formatta(CMD[b.dataset.cmd]); }); });
+  const pk=barra.querySelector('.rt-pick input');
+  pk.addEventListener('change',()=>formatta('color',pk.value));
   $('speseRighe').addEventListener('input',e=>{
     const g=e.target.closest('[data-spesa-i]'); if(!g) return; righeSpeseModifica();
     const r=state.spese[Number(g.dataset.spesaI)]; if(!r) return;
