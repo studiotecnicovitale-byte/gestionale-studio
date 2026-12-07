@@ -720,6 +720,12 @@ body[data-page="documento"] .notif-container{bottom:96px}
 #cx-root .cx-ai{border:1.5px solid #b9a5f0;background:#faf8ff;margin-bottom:16px}
 #cx-root .cx-ai textarea{width:100%;padding:10px 12px;border:1px solid #d8cff5;border-radius:8px;font:inherit;font-size:14px;resize:vertical;background:#fff}
 
+#cx-root .cx-spese-add{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+#cx-root .cx-spese-tot{margin-top:10px;text-align:right;font-size:13px;color:#0b6f93}
+#cx-root .cx-spese .rimuovi-spesa{border:none;background:none;color:#b91c1c;font-size:16px;cursor:pointer}
+.cx-doc .calc-table.spese-tab tfoot td{color:#0b6f93}
+.cx-doc .doc-totale-finale{display:flex;justify-content:space-between;margin-top:10px;padding:10px 12px;background:#eef8fc;border-radius:8px;font-weight:700;color:#0b6f93}
+
 .att-sum{margin-top:6px;color:var(--ink-mid)}
 .att-box{margin-top:12px;border-top:1px solid var(--paper-border);padding-top:6px}
 .att-h{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft);margin:10px 0 4px}
@@ -826,7 +832,7 @@ body[data-page="documento"] .notif-container{bottom:96px}
     Impostazioni
   </div>
   <div class="sidebar-footer">
-    <p>Studio Tecnico Vitale · Gestionale<br><span class="versione" title="Data dell’ultimo aggiornamento del gestionale">Versione del 07/12/2026 ore 08:22<script>if(window.__STV_FONTE==="server")document.write(" · copia di riserva")</script></span></p>
+    <p>Studio Tecnico Vitale · Gestionale<br><span class="versione" title="Data dell’ultimo aggiornamento del gestionale">Versione del 07/12/2026 ore 17:58<script>if(window.__STV_FONTE==="server")document.write(" · copia di riserva")</script></span></p>
   </div>
 </nav>
 <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar(false)"></div>
@@ -2000,14 +2006,21 @@ body[data-page="documento"] .notif-container{bottom:96px}
           <label class="cx-check" id="cx-ritenutaWrap"><input id="cx-ritenuta" type="checkbox"><span><b>Applica ritenuta d'acconto 20%</b> (committente sostituto d'imposta, es. condominio o società)</span></label>
         </div>
         <div class="cx-spese" id="cx-speseBox">
-          <div class="cx-spese-head"><b>Spese anticipate non soggette a IVA</b><small>diritti catastali, bolli, sanzioni… (art. 15 D.P.R. 633/1972). Con quantità e prezzo cad. l’importo si calcola da solo.</small></div>
+          <div class="cx-spese-head"><b>Spese a carico del committente</b><small>diritti di segreteria, sanzioni, diritti catastali, marche da bollo… anticipate per conto del cliente e non soggette a IVA (art. 15 D.P.R. 633/1972). Nel documento compaiono in un riepilogo separato dalle competenze.</small></div>
           <div class="righe-grid righe-lab"><span>Descrizione</span><span>Quantità</span><span>€ cad.</span><span>Importo €</span><span></span></div>
-          <div class="righe-grid">
+          <div id="cx-speseRighe"></div>
+          <div class="cx-spese-add">
+            <button type="button" class="btn btn-primary btn-sm" data-spesa="">+ Riga spesa</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-spesa="Diritti di segreteria per la presentazione della pratica edilizia">+ Diritti pratica edilizia</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-spesa="Sanzione amministrativa">+ Sanzione</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-spesa="Diritti catastali">+ Diritti catastali</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-spesa="Marca da bollo" data-prezzo="16">+ Marca da bollo</button>
+          </div>
+          <div class="cx-spese-tot">Totale spese a carico del committente: <b id="cx-speseTot">€ 0,00</b></div>
+          <div style="display:none">
             <input id="cx-exemptExpensesDescription" value="Spese anticipate in nome e per conto del committente">
-            <input id="cx-exemptQta" type="number" min="0" step="any" placeholder="—">
-            <input id="cx-exemptPrezzo" type="number" min="0" step="0.01" placeholder="—">
-            <input id="cx-exemptExpenses" type="number" min="0" step="0.01" value="0">
-            <span></span>
+            <input id="cx-exemptQta" type="number"><input id="cx-exemptPrezzo" type="number">
+            <input id="cx-exemptExpenses" type="number" value="0">
           </div>
         </div>
         <div class="cx-totals">
@@ -5393,7 +5406,7 @@ const INTRO_AVVISO='Con la presente si trasmette l’avviso di parcella relativo
 const TESTI_AVVISO = { exclusionsText:'', paymentText:'Pagamento entro 7 giorni dalla data del presente avviso, mediante bonifico bancario alle coordinate indicate.', conclusionsText:'Si resta a disposizione per ogni eventuale chiarimento.', privacyText:'', acceptanceText:'' };
 
 let state, currentResult=null, editingId=null, editingColl=null, root=null, bound=false;
-function freshState(){ return { libera:{rows:[{label:'Compenso',amount:0}]}, module:'sicurezza', catMode:'mappale', units:[{category:'A/B', surface:90, income:0}], millesimiUnits:[{type:'appartamento',custom:'',quantity:1,rate:120}], items:[], extraSelected:{}, extraPrices:{}, extraExpenses:{}, extraVariant:{pratica:'cila',paesaggistica:'semplificata'} }; }
+function freshState(){ return { libera:{rows:[{label:'Compenso',amount:0}]}, module:'sicurezza', catMode:'mappale', units:[{category:'A/B', surface:90, income:0}], millesimiUnits:[{type:'appartamento',custom:'',quantity:1,rate:120}], items:[], extraSelected:{}, extraPrices:{}, extraExpenses:{}, extraVariant:{pratica:'cila',paesaggistica:'semplificata'}, spese:[] }; }
 state = freshState();
 const moduleLabels = { libera:'Voce libera', sicurezza:'Sicurezza · D.Lgs. 81/2008', costruzioni:'Costruzioni · tariffa storica', catasto:'Catasto · tariffa 2010', parametri:'Parametri · D.M. 17 giugno 2016', ...Object.fromEntries(Object.entries(extraModules).map(([key,value])=>[key,value.label])) };
 const $ = id => document.getElementById('cx-'+id);
@@ -5509,9 +5522,40 @@ function bind(){
   $('addLiberaRiga').addEventListener('click', () => { syncLibera(); state.libera.rows.push({label:'',amount:0}); renderLibera(); calculate(); });
   $('liberaRighe').addEventListener('click', e => { if(e.target.dataset.removeLibera!==undefined){ syncLibera(); state.libera.rows.splice(Number(e.target.dataset.removeLibera),1); renderLibera(); calculate(); } });
   $('documentItems').addEventListener('click', handleItemAction);
-  ['exemptQta','exemptPrezzo','exemptExpenses'].forEach(k=>$(k).addEventListener('input',()=>{ syncSpese(); calculate(); }));
+  $('speseBox').addEventListener('click',e=>{
+    const b=e.target.closest('[data-spesa]'); if(b){ righeSpeseModifica(); state.spese.push({d:b.dataset.spesa,q:b.dataset.prezzo?'1':'',p:b.dataset.prezzo||'',imp:Number(b.dataset.prezzo||0)}); renderSpese(); calculate(); const ins=$('speseRighe').querySelectorAll('.spesa-d'); const last=ins[ins.length-1]; if(last){ if(b.dataset.spesa) (ins[ins.length-1].closest('.righe-grid').querySelector(b.dataset.prezzo?'.spesa-q':'.spesa-imp')||last).focus(); else last.focus(); } return; }
+    const r=e.target.closest('[data-rimuovi-spesa]'); if(r){ righeSpeseModifica(); state.spese.splice(Number(r.dataset.rimuoviSpesa),1); renderSpese(); calculate(); }
+  });
+  $('speseRighe').addEventListener('input',e=>{
+    const g=e.target.closest('[data-spesa-i]'); if(!g) return; righeSpeseModifica();
+    const r=state.spese[Number(g.dataset.spesaI)]; if(!r) return;
+    r.d=g.querySelector('.spesa-d').value; r.q=g.querySelector('.spesa-q').value; r.p=g.querySelector('.spesa-p').value;
+    const imp=g.querySelector('.spesa-imp'), calc=spesaCalcolata(r);
+    if(calc){ r.imp=Math.round(Number(r.q)*Number(r.p)*100)/100; imp.value=r.imp.toFixed(2); } else r.imp=Number(imp.value||0);
+    imp.readOnly=calc; imp.classList.toggle('calcolato',calc);
+    calculate();
+  });
+}
+// ── Spese a carico del committente: più righe (descrizione, quantità × € cad. = importo) ──
+// I documenti salvati prima di questa funzione (state.spese assente) restano come erano.
+function spesaCalcolata(r){ return String(r.q??'')!==''&&String(r.p??'')!==''&&isFinite(Number(r.q))&&isFinite(Number(r.p)); }
+function speseNuove(){ return Array.isArray(state.spese); }
+function righeSpese(){
+  if(speseNuove()) return state.spese;
+  const imp=Number($('exemptExpenses').value||0); if(!(imp>0)) return [];
+  return [{d:$('exemptExpensesDescription').value.trim()||'Spese anticipate in nome e per conto del committente',q:$('exemptQta').value,p:$('exemptPrezzo').value,imp}];
+}
+function righeSpeseModifica(){ if(!speseNuove()) state.spese=righeSpese().map(r=>({...r})); }
+function etichettaSpesa(r){ const d=String(r.d||'').trim()||'Spesa anticipata'; return spesaCalcolata(r)?componiRiga(d,Number(r.q),Number(r.p),''):d; }
+function speseDoc(){ return righeSpese().filter(r=>Math.abs(Number(r.imp||0))>=0.005).map(r=>({l:etichettaSpesa(r),v:Math.round(Number(r.imp||0)*100)/100})); }
+function renderSpese(){
+  const box=$('speseRighe'); if(!box) return;
+  const L=righeSpese();
+  box.innerHTML=L.length?L.map((r,i)=>{ const c=spesaCalcolata(r); return `<div class="righe-grid" data-spesa-i="${i}"><input class="spesa-d" value="${esc(r.d||'')}" placeholder="Descrizione della spesa"><input class="spesa-q" type="number" min="0" step="any" value="${esc(String(r.q??''))}" placeholder="—"><input class="spesa-p" type="number" min="0" step="0.01" value="${esc(String(r.p??''))}" placeholder="—"><input class="spesa-imp${c?' calcolato':''}" type="number" step="0.01" value="${Number(r.imp||0).toFixed(2)}"${c?' readonly':''}><button type="button" class="rimuovi-spesa" title="Elimina la riga" data-rimuovi-spesa="${i}">✕</button></div>`; }).join(''):'<p class="field-hint" style="margin:4px 0 8px">Nessuna spesa. Usa i pulsanti qui sotto per aggiungerne.</p>';
 }
 function syncSpese(){
+  if(speseNuove()){ const tot=state.spese.reduce((a,r)=>a+Number(r.imp||0),0); $('exemptExpenses').value=(Math.round(tot*100)/100).toFixed(2); const el=document.getElementById('cx-speseTot'); if(el) el.textContent=EURO.format(tot); return; }
+  { const el=document.getElementById('cx-speseTot'); if(el) el.textContent=EURO.format(Number($('exemptExpenses').value||0)); }
   const qs=$('exemptQta').value, ps=$('exemptPrezzo').value, q=Number(qs), p=Number(ps), am=$('exemptExpenses');
   const calc=qs!==''&&ps!==''&&isFinite(q)&&isFinite(p);
   if(calc) am.value=(Math.round(q*p*100)/100).toFixed(2);
@@ -5661,7 +5705,7 @@ function totali(){
   const exempt=Math.max(0,val('exemptExpenses')), grand=taxable+vat+exempt;
   const ritOn=isAvviso()&&(spec?$('ritenutaSpec').checked:$('ritenuta').checked), rit=ritOn?imponibile*0.20:0;
   const scontoLabel=sconto?(st==='%'?`Sconto (${NUM.format(Math.min(sv,100))}%)`:'Sconto a corpo'):'';
-  return {subtotal,sconto,scontoLabel,imponibile,cassaOn,ivaOn,pension,taxable,vat,exempt,grand,rit,netto:grand-rit};
+  return {subtotal,sconto,scontoLabel,imponibile,cassaOn,ivaOn,pension,taxable,vat,exempt,grand,rit,netto:grand-rit,competenze:taxable+vat,separate:speseNuove()&&exempt>0};
 }
 function calculate(){
   try{ syncSpese(); }catch(e){}
@@ -5689,19 +5733,19 @@ function renderDocument(t){
   const items=state.items.map((item,i)=>`<article class="doc-item"><div class="doc-item-title"><div><h3>${i+1}. ${esc(item.title)}</h3><p class="doc-item-meta">${esc(item.moduleLabel)} · ${esc(item.context)}</p></div><strong>${EURO.format(item.subtotal)}</strong></div><div class="doc-section"><h3>${esc(item.servicesHeading||'Prestazioni comprese')}</h3><ol>${item.services.map(s=>`<li><b>${esc(s.title)}</b><br>${esc(s.description)}</li>`).join('')}</ol></div><div class="doc-section"><h3>Calcolo della voce</h3><table class="calc-table"><tbody>${item.rows.map(r=>`<tr><td>${esc(r[0])}</td><td>${EURO.format(r[1])}</td></tr>`).join('')}</tbody><tfoot><tr><td>Totale voce ${i+1}</td><td>${EURO.format(item.subtotal)}</td></tr></tfoot></table></div></article>`).join('');
   const exemptDescription=descrizioneSpese();
   const bankMarkup=avv&&!(isSpec()&&$('nascondiBanca').checked)?`<section class="doc-bank"><h3>Dati bancari per il pagamento</h3><div class="doc-bank-grid"><p><b>Intestatario</b><span>${esc($('bankAccountHolder').value.trim()||'—')}</span></p><p><b>Istituto bancario</b><span>${esc($('bankName').value.trim()||'—')}</span></p><p><b>IBAN</b><span>${esc($('bankIban').value.trim().toUpperCase()||'—')}</span></p><p><b>BIC / SWIFT</b><span>${esc($('bankBic').value.trim().toUpperCase()||'—')}</span></p></div></section>`:'';
-  const summaryRows=`<tr><td>Compensi e spese delle prestazioni</td><td>${EURO.format(t.subtotal)}</td></tr>${t.sconto?`<tr class="sconto-row"><td>${esc(t.scontoLabel)}</td><td>− ${EURO.format(t.sconto)}</td></tr><tr><td>Imponibile</td><td>${EURO.format(t.imponibile)}</td></tr>`:''}${t.cassaOn?`<tr><td>Contributo integrativo Cassa (${NUM.format(val('pensionRate'))}%)</td><td>${EURO.format(t.pension)}</td></tr>`:''}${t.ivaOn?`<tr><td>IVA (${NUM.format(val('vatRate'))}%)</td><td>${EURO.format(t.vat)}</td></tr>`:''}${t.exempt>0?`<tr class="exempt-row"><td>${esc(exemptDescription)} · non soggette a IVA ex art. 15, D.P.R. 633/1972</td><td>${EURO.format(t.exempt)}</td></tr>`:''}`;
+  const summaryRows=`<tr><td>Compensi e spese delle prestazioni</td><td>${EURO.format(t.subtotal)}</td></tr>${t.sconto?`<tr class="sconto-row"><td>${esc(t.scontoLabel)}</td><td>− ${EURO.format(t.sconto)}</td></tr><tr><td>Imponibile</td><td>${EURO.format(t.imponibile)}</td></tr>`:''}${t.cassaOn?`<tr><td>Contributo integrativo Cassa (${NUM.format(val('pensionRate'))}%)</td><td>${EURO.format(t.pension)}</td></tr>`:''}${t.ivaOn?`<tr><td>IVA (${NUM.format(val('vatRate'))}%)</td><td>${EURO.format(t.vat)}</td></tr>`:''}${t.exempt>0&&!t.separate?`<tr class="exempt-row"><td>${esc(exemptDescription)} · non soggette a IVA ex art. 15, D.P.R. 633/1972</td><td>${EURO.format(t.exempt)}</td></tr>`:''}`;
   const ritRows=t.rit?`<tr class="rit-row"><td>Ritenuta d'acconto 20% (art. 25 D.P.R. 600/1973)</td><td>− ${EURO.format(t.rit)}</td></tr><tr class="netto-row"><td>Netto a pagare</td><td>${EURO.format(t.netto)}</td></tr>`:'';
   const numero=$('numero').value.trim();
   const logo=studio.logo?`<img class="doc-logo" src="${studio.logo}" alt="${esc(studio.nome||'Studio Tecnico Vitale')}">`:`<div class="doc-brand-text">${esc(studio.nome||'Studio Tecnico Vitale')}</div>`;
   const footer=`<b>${esc(studio.nome||'Studio Tecnico Vitale')} ${esc(studio.titolare?'· '+studio.titolare:'geom. Federico')}</b> · ${esc(studio.indirizzo||'Via Don Enrico Girardi n° 4')} · ${esc(studio.comune||'37137 Verona (VR)')}<br>${[studio.tel?'Tel. '+studio.tel:'',studio.cell?'Cell. '+studio.cell:'',studio.email,studio.piva?'P.IVA '+studio.piva:''].filter(Boolean).map(esc).join(' · ')}<br><b>WWW.STUDIOTECNICOVITALE.IT</b>`;
-  $('documentPreview').innerHTML=`<div class="doc-brand">${logo}</div><div class="doc-recipient-row"><div><div class="doc-date">VERONA, ${fmtDataDoc($('data').value)}</div>${numero?`<div class="doc-numero">${docType===TIPO_AVVISO?'Avviso':docType===TIPO_SPEC?'Specifica':'Documento'} n. ${esc(numero)}</div>`:''}</div><div class="doc-client"><b>Committente:</b> ${esc(clientFirst)}${clientRest}${place?`<span class="doc-place">${esc(place)}</span>`:''}${taxLine?`<span class="doc-client-tax">${taxLine}</span>`:''}</div></div><div class="doc-header"><h2>${esc(docType)}</h2><p class="doc-project-title">${esc(title)}</p></div><section class="doc-assignment"><h3>Oggetto dell’incarico</h3>${headline?`<div class="assignment-headline rich">${headline}</div>`:''}${plain(assignmentIntro).trim()?`<div class="assignment-intro rich">${rich(assignmentIntro)}</div>`:''}</section>${items||'<div class="doc-empty">Aggiungi una o più voci per comporre il documento finale.</div>'}${state.items.length?`<div class="doc-section"><h3>Riepilogo economico complessivo</h3><table class="calc-table"><tbody>${summaryRows}</tbody><tfoot><tr><td>${etichettaTotale(isSpec(),t)}</td><td>${EURO.format(t.grand)}</td></tr>${ritRows}</tfoot></table></div>`:''}${bankMarkup}${termsMarkup}<div class="doc-studio-footer">${footer}</div>`;
+  $('documentPreview').innerHTML=`<div class="doc-brand">${logo}</div><div class="doc-recipient-row"><div><div class="doc-date">VERONA, ${fmtDataDoc($('data').value)}</div>${numero?`<div class="doc-numero">${docType===TIPO_AVVISO?'Avviso':docType===TIPO_SPEC?'Specifica':'Documento'} n. ${esc(numero)}</div>`:''}</div><div class="doc-client"><b>Committente:</b> ${esc(clientFirst)}${clientRest}${place?`<span class="doc-place">${esc(place)}</span>`:''}${taxLine?`<span class="doc-client-tax">${taxLine}</span>`:''}</div></div><div class="doc-header"><h2>${esc(docType)}</h2><p class="doc-project-title">${esc(title)}</p></div><section class="doc-assignment"><h3>Oggetto dell’incarico</h3>${headline?`<div class="assignment-headline rich">${headline}</div>`:''}${plain(assignmentIntro).trim()?`<div class="assignment-intro rich">${rich(assignmentIntro)}</div>`:''}</section>${items||'<div class="doc-empty">Aggiungi una o più voci per comporre il documento finale.</div>'}${state.items.length?`<div class="doc-section"><h3>${t.separate?'Riepilogo delle competenze':'Riepilogo economico complessivo'}</h3><table class="calc-table"><tbody>${summaryRows}</tbody>${t.separate?`<tfoot><tr><td>${etichettaCompetenze(isSpec(),t)}</td><td>${EURO.format(t.competenze)}</td></tr>${t.rit?`<tr class="rit-row"><td>Ritenuta d'acconto 20% (art. 25 D.P.R. 600/1973)</td><td>− ${EURO.format(t.rit)}</td></tr><tr><td>Netto competenze</td><td>${EURO.format(t.competenze-t.rit)}</td></tr>`:''}</tfoot></table></div><div class="doc-section"><h3>Riepilogo delle spese a carico del committente</h3><table class="calc-table spese-tab"><tbody>${speseDoc().map(r=>`<tr><td>${esc(r.l)}</td><td>${EURO.format(r.v)}</td></tr>`).join('')}</tbody><tfoot><tr><td>${ETICH_TOT_SPESE}</td><td>${EURO.format(t.exempt)}</td></tr></tfoot></table><div class="doc-totale-finale"><span>${etichettaFinale(isSpec(),t)}</span><span>${EURO.format(t.rit?t.netto:t.grand)}</span></div></div>`:`<tfoot><tr><td>${etichettaTotale(isSpec(),t)}</td><td>${EURO.format(t.grand)}</td></tr>${ritRows}</tfoot></table></div>`}`:''}${bankMarkup}${termsMarkup}<div class="doc-studio-footer">${footer}</div>`;
 }
 
 // ── Campi salvati (stessa logica dell'app Codex) ──
 function raccogliCampi(){
   const fields={};
   qa('input,select,textarea').forEach(x=>{ if(x.id&&x.id.startsWith('cx-')) fields[x.id.slice(3)]=x.type==='checkbox'?x.checked:x.value; });
-  return {state:JSON.parse(JSON.stringify(state)),fields,buildSelected:selected('#cx-buildServices input'),dmSelected:selected('#cx-dmServices input'),docfaSelected:selected('#cx-docfaServices input')};
+  return {state:JSON.parse(JSON.stringify(state)),speseV2:speseNuove()||undefined,fields,buildSelected:selected('#cx-buildServices input'),dmSelected:selected('#cx-dmServices input'),docfaSelected:selected('#cx-docfaServices input')};
 }
 function applicaCampi(data){
   Object.entries(data.fields||{}).forEach(([id,v])=>{const el=$(id); if(el){const restored=id==='documentType'?normalizeDocumentType(v):v; if(el.type==='checkbox') el.checked=!!restored; else el.value=restored??'';}});
@@ -5713,6 +5757,7 @@ function applicaCampi(data){
   state.items=asArray(s.items).map(it=>({...it,rows:asArray(it.rows).map(r=>asArray(r)),services:asArray(it.services)}));
   state.extraSelected={}; Object.entries(s.extraSelected||{}).forEach(([k,v])=>state.extraSelected[k]=asArray(v));
   if(s.libera&&s.libera.rows) state.libera={rows:asArray(s.libera.rows)};
+  if(s.spese!==undefined||data.speseV2) state.spese=asArray(s.spese).map(r=>({d:r.d||'',q:r.q??'',p:r.p??'',imp:Number(r.imp||0)})); else state.spese=undefined;
   state.extraPrices=s.extraPrices||{}; state.extraExpenses=s.extraExpenses||{}; state.extraVariant={...state.extraVariant,...(s.extraVariant||{})};
   qa('#cx-buildServices input').forEach(x=>x.checked=asArray(data.buildSelected).includes(x.value));
   qa('#cx-dmServices input').forEach(x=>x.checked=asArray(data.dmSelected).includes(x.value));
@@ -5758,7 +5803,7 @@ function nuovo(tipo, preset){
   if(preset) Object.entries(preset).forEach(([k,v])=>{const el=$(k); if(el) el.value=v;});
   $('scontoTipo').value='%'; $('scontoValore').value=''; renderLibera();
   syncScontoUI(); rtSync();
-  renderUnits(); renderItems(); renderBuildCoefficients(); selectModule('sicurezza');
+  renderSpese(); renderUnits(); renderItems(); renderBuildCoefficients(); selectModule('sicurezza');
   qa('[data-cat-mode]')[0].click();
   aggiornaTitolo(); apriEditor();
 }
@@ -5777,7 +5822,7 @@ function apri(id){
   syncDocumentMode(); $('stato').value=rec.stato||'bozza';
   if(!$('scontoTipo').value) $('scontoTipo').value='%';
   syncScontoUI(); rtSync(); renderLibera();
-  renderUnits(); renderItems(); renderBuildCoefficients();
+  renderSpese(); renderUnits(); renderItems(); renderBuildCoefficients();
   const cat=root.querySelector(`[data-cat-mode="${state.catMode}"]`); if(cat) cat.click();
   selectModule(state.module);
   aggiornaTitolo(); apriEditor();
@@ -5913,13 +5958,16 @@ function voceLibera(titolo, descrizione, importo, etichetta){
 }
 // Legge un preventivo (calcolatore o vecchio formato) senza modificarlo
 function datiDaPreventivo(p){
-  const out={campi:{},voci:[],spese:0,speseDescr:'',sconto:null};
+  const out={campi:{},voci:[],spese:0,speseDescr:'',speseRighe:[],sconto:null};
   if(p.formato===FORMATO&&p.cx){
     const f=p.cx.fields||{};
     ['clientName','projectTitle','projectPlace','clientTaxCode','clientVat','clientSdi','clientPec','assignmentHeadline','pensionRate','vatRate'].forEach(k=>{ if(f[k]!==undefined&&f[k]!=='') out.campi[k]=f[k]; });
     out.voci=asArray(p.cx.state&&p.cx.state.items).map(it=>{ const c=JSON.parse(JSON.stringify(it)); delete c._aperta; c.id=nuovoIdVoce(); c.rows=asArray(c.rows).map(r=>asArray(r)); c.services=asArray(c.services); return c; });
     if(Number(f.scontoValore)>0) out.sconto={tipo:f.scontoTipo==='%'?'%':'€',valore:Number(f.scontoValore)};
     if(Number(f.exemptExpenses)>0){ out.spese=Number(f.exemptExpenses); out.speseDescr=f.exemptExpensesDescription||''; }
+    const sv=p.cx.state&&p.cx.state.spese;
+    if(sv!==undefined||p.cx.speseV2) out.speseRighe=asArray(sv).map(r=>({d:r.d||'',q:r.q??'',p:r.p??'',imp:Number(r.imp||0)}));
+    else if(out.spese>0) out.speseRighe=[{d:out.speseDescr||'Spese anticipate in nome e per conto del committente',q:f.exemptQta||'',p:f.exemptPrezzo||'',imp:out.spese}];
   } else {
     out.campi.clientName=[p.cliente_nome,p.cliente_nome2].map(x=>String(x||'').trim()).filter(Boolean).join('\n');
     if(p.cliente_indirizzo) out.campi.projectPlace=p.cliente_indirizzo;
@@ -5935,15 +5983,20 @@ function datiDaPreventivo(p){
     });
     const sp=asArray(p.spese).filter(x=>x&&Number(x.importo));
     out.spese=sp.reduce((a,x)=>a+Number(x.importo||0),0); out.speseDescr=sp.map(x=>x.desc).filter(Boolean).join('; ');
+    out.speseRighe=sp.map(x=>({d:String(x.desc||'Spesa anticipata'),q:'',p:'',imp:Math.round(Number(x.importo||0)*100)/100}));
     const sc=p.sconto||{}; if(sc.attivo&&Number(sc.valore)>0) out.sconto={tipo:sc.tipo==='%'?'%':'€',valore:Number(sc.valore)};
   }
   return out;
+}
+function aggiungiSpese(d){
+  const R=(d.speseRighe&&d.speseRighe.length)?d.speseRighe:(d.spese>0?[{d:d.speseDescr||'Spese anticipate in nome e per conto del committente',q:'',p:'',imp:Math.round(d.spese*100)/100}]:[]);
+  if(!R.length) return; righeSpeseModifica(); state.spese.push(...R.map(r=>({...r}))); renderSpese();
 }
 function applicaDati(d){
   Object.entries(d.campi).forEach(([k,v])=>{ const el=$(k); if(el) el.value=v; });
   state.items=d.voci;
   if(d.sconto){ $('scontoTipo').value=d.sconto.tipo; $('scontoValore').value=d.sconto.valore; }
-  if(d.spese>0){ $('exemptExpenses').value=Math.round(d.spese*100)/100; if(d.speseDescr) $('exemptExpensesDescription').value=d.speseDescr; }
+  aggiungiSpese(d);
   syncScontoUI(); rtSync(); renderItems(); calculate();
 }
 function titoloDoc(t,tipo){ t=String(t||'').trim(); const n=tipo==='specifica'?'SPECIFICA':'PARCELLA'; return /^preventivo\b/i.test(t)?t.replace(/^preventivo\b/i,n):t; }
@@ -6026,14 +6079,14 @@ Estrai i dati per preparare un nuovo documento dello studio (preventivo o avviso
             "righe": [ { "descrizione": "es. Appartamenti", "quantita": 21, "prezzo_unitario": 70, "importo": 1470 } ],
             "importo": 0 } ],
  "sconto": { "tipo": "%" oppure "€", "valore": 0 },
- "spese_esenti": { "importo": 0, "descrizione": "" },
+ "spese": [ { "descrizione": "es. Diritti di segreteria pratica edilizia", "quantita": null, "prezzo_unitario": null, "importo": 0 } ],
  "cassa_percentuale": 5, "iva_percentuale": 22, "ritenuta_acconto": false,
  "riferimento": "numero e data del documento di origine, se presenti"
 }
 Regole: importi in euro come numeri (punto decimale), IMPONIBILI prima di Cassa e IVA (non mettere tra le voci Cassa, IVA, ritenuta, totali o subtotali).
 Raggruppa nella stessa voce le prestazioni che hanno la stessa descrizione e metti le varie quantità/tipologie in "righe".
 Se una voce non ha dettaglio, usa una sola riga con descrizione "Compenso" e l'importo. "importo" della voce = somma delle righe.
-"spese_esenti" sono solo spese anticipate per conto del cliente non soggette a IVA (diritti, bolli, sanzioni). "ritenuta_acconto" true solo se nel documento è applicata.
+"spese" sono solo spese anticipate per conto del cliente non soggette a IVA (diritti di segreteria, sanzioni, diritti catastali, marche da bollo): una riga per ciascuna; lista vuota se non ce ne sono. "ritenuta_acconto" true solo se nel documento è applicata.
 Lascia stringa vuota o 0 i dati che non trovi; non inventare.`;
 async function chiamaClaude(key,parti,prompt){
   let ultimo='';
@@ -6058,7 +6111,7 @@ async function chiamaClaude(key,parti,prompt){
 }
 function n2(x){ const v=typeof x==='number'?x:Number(String(x||'').replace(/[€\s]/g,'').replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.')); return isFinite(v)?Math.round(v*100)/100:0; }
 function datiDaImport(j){
-  const out={campi:{},voci:[],spese:0,speseDescr:'',sconto:null};
+  const out={campi:{},voci:[],spese:0,speseDescr:'',speseRighe:[],sconto:null};
   const intest=(Array.isArray(j.intestazione)?j.intestazione:String(j.intestazione||'').split(/\n/)).map(x=>String(x).trim()).filter(Boolean);
   if(intest.length) out.campi.clientName=intest.join('\n');
   if(j.indirizzo) out.campi.projectPlace=String(j.indirizzo).trim();
@@ -6089,6 +6142,8 @@ function datiDaImport(j){
   });
   const sc=j.sconto||{}; if(n2(sc.valore)>0) out.sconto={tipo:sc.tipo==='%'?'%':'€',valore:n2(sc.valore)};
   const se=j.spese_esenti||{}; if(n2(se.importo)>0){ out.spese=n2(se.importo); out.speseDescr=String(se.descrizione||'').trim(); }
+  out.speseRighe=asArray(j.spese).map(r=>{ const q=n2(r.quantita), pu=n2(r.prezzo_unitario); let imp=n2(r.importo); if(!imp&&q&&pu) imp=Math.round(q*pu*100)/100; return {d:String(r.descrizione||'Spesa anticipata').trim(),q:q&&pu?String(q):'',p:q&&pu?String(pu):'',imp}; }).filter(r=>r.imp>0);
+  if(out.speseRighe.length) out.spese=out.speseRighe.reduce((a,r)=>a+r.imp,0);
   out.ritenuta=!!j.ritenuta_acconto; out.riferimento=String(j.riferimento||'').trim();
   return out;
 }
@@ -6123,11 +6178,11 @@ function promptVoci(testo){
   return `Sei l'assistente dello Studio Tecnico Vitale (geometra libero professionista, Verona). Il professionista ha descritto in modo sintetico le prestazioni da inserire in un ${isAvviso()?'avviso di parcella':'preventivo'}:
 """${testo}"""
 Crea le voci di prestazione in italiano tecnico e professionale (come in un preventivo di un geometra) e rispondi SOLO con un oggetto JSON valido:
-{"voci":[{"titolo":"titolo breve","descrizione":"descrizione professionale della prestazione, 1-3 frasi, con riferimenti normativi pertinenti se utili","righe":[{"descrizione":"es. Sopralluoghi","quantita":2,"prezzo_unitario":150,"importo":300}],"importo":0}],"spese_esenti":{"importo":0,"descrizione":""},"note":"eventuali dubbi o importi mancanti"}
+{"voci":[{"titolo":"titolo breve","descrizione":"descrizione professionale della prestazione, 1-3 frasi, con riferimenti normativi pertinenti se utili","righe":[{"descrizione":"es. Sopralluoghi","quantita":2,"prezzo_unitario":150,"importo":300}],"importo":0}],"spese":[{"descrizione":"es. Marca da bollo","quantita":1,"prezzo_unitario":16,"importo":16}],"note":"eventuali dubbi o importi mancanti"}
 Regole:
 - Una voce per ogni prestazione distinta; quantità e prezzi unitari in "righe" quando indicati (es. "2 sopralluoghi a 150 €").
 - Importi: usa quelli scritti dal professionista. Se non li indica, usa il listino dello studio qui sotto quando la prestazione corrisponde; altrimenti metti 0 e segnalalo in "note". Non inventare importi.
-- Gli importi sono compensi netti (senza Cassa e IVA). Diritti, bolli e spese anticipate per conto del cliente vanno in "spese_esenti", non tra le voci.
+- Gli importi sono compensi netti (senza Cassa e IVA). Diritti, bolli e spese anticipate per conto del cliente vanno in "spese" (una riga per ciascuna), non tra le voci.
 - "importo" della voce = somma delle righe; se non ci sono righe usa una riga "Compenso".
 LISTINO DELLO STUDIO (compensi di riferimento):
 ${listinoStudio()}`;
@@ -6140,10 +6195,10 @@ async function creaVociDaTesto(){
   btn.disabled=true; stato('Creazione delle voci in corso… (10-20 secondi)','lavoro');
   try{
     const j=await chiamaClaude(key,[],promptVoci(testo));
-    const d=datiDaImport({voci:j.voci||[],spese_esenti:j.spese_esenti||{}});
+    const d=datiDaImport({voci:j.voci||[],spese:j.spese,spese_esenti:j.spese_esenti||{}});
     if(!d.voci.length) throw new Error('non sono riuscito a ricavare voci dalla descrizione');
     state.items.push(...d.voci);
-    if(d.spese>0){ $('exemptExpenses').value=Math.round((Number($('exemptExpenses').value||0)+d.spese)*100)/100; if(d.speseDescr&&(!$('exemptExpensesDescription').value||/^Spese anticipate in nome/.test($('exemptExpensesDescription').value))) $('exemptExpensesDescription').value=d.speseDescr; }
+    aggiungiSpese(d);
     rtSync(); renderItems(); calculate();
     const zero=d.voci.filter(v=>!v.subtotal).length;
     stato(`✓ ${d.voci.length} ${d.voci.length===1?'voce creata':'voci create'}${zero?` · ${zero} senza importo: completale qui sotto`:''}${j.note?' · '+j.note:''}`, zero?'errore':'');
@@ -6309,15 +6364,28 @@ function creaPdf(){
   // ── Riepilogo ──
   if(m.voci.length){
     const t=m.t, R=[{l:'Compensi e spese delle prestazioni',v:eur(t.subtotal)}];
-    const nRighe=2+(t.sconto?2:0)+(t.cassaOn?1:0)+(t.ivaOn?1:0)+(t.exempt>0?1:0)+(t.rit?2:0);
+    const nRighe=2+(t.sconto?2:0)+(t.cassaOn?1:0)+(t.ivaOn?1:0)+(t.exempt>0&&!t.separate?1:0)+(t.rit?2:0);
     y+=5; spazio(Math.max(40,18+nRighe*7.6)); riga(PDF_C.line,0.4); y+=3; // il riepilogo resta tutto sulla stessa pagina
-    sottotitolo('Riepilogo economico complessivo');
+    sottotitolo(t.separate?'Riepilogo delle competenze':'Riepilogo economico complessivo');
     if(t.sconto){ R.push({l:t.scontoLabel,v:'- '+eur(t.sconto),c:PDF_C.red,b:true}); R.push({l:'Imponibile',v:eur(t.imponibile)}); }
     if(t.cassaOn) R.push({l:`Contributo integrativo Cassa (${NUM.format(m.cassaPerc)}%)`,v:eur(t.pension)});
     if(t.ivaOn) R.push({l:`IVA (${NUM.format(m.ivaPerc)}%)`,v:eur(t.vat)});
+    if(t.separate){
+      tabella(R,{l:etichettaCompetenze(m.spec,t),v:eur(t.competenze)});
+      if(t.rit) tabella([{l:"Ritenuta d'acconto 20% (art. 25 D.P.R. 600/1973)",v:'- '+eur(t.rit),c:PDF_C.red},{l:'Netto competenze',v:eur(t.competenze-t.rit)}]);
+      // ── Riepilogo delle spese a carico del committente (separato dalle competenze) ──
+      y+=4; spazio(Math.max(36,22+m.spese.length*7.6+18));
+      sottotitolo('Riepilogo delle spese a carico del committente');
+      tabella(m.spese.map(r=>({l:r.l,v:eur(r.v)})),{l:ETICH_TOT_SPESE,v:eur(t.exempt)});
+      y+=3; spazio(14);
+      doc.setFillColor(238,248,252); doc.setDrawColor(184,232,246); doc.roundedRect(ML,y,W,10,2,2,'FD');
+      font('bold',10.5,PDF_C.azd); doc.text(pdfSafe(etichettaFinale(m.spec,t)),ML+3,y+6.6); doc.text(pdfSafe(eur(t.rit?t.netto:t.grand)),ML+W-3,y+6.6,{align:'right'});
+      y+=12;
+    } else {
     if(t.exempt>0) R.push({l:`${m.descSpese} · non soggette a IVA ex art. 15, D.P.R. 633/1972`,v:eur(t.exempt)});
     tabella(R,{l:etichettaTotale(m.spec,t),v:eur(t.grand)});
     if(t.rit){ tabella([{l:"Ritenuta d'acconto 20% (art. 25 D.P.R. 600/1973)",v:'- '+eur(t.rit),c:PDF_C.red},{l:'Netto a pagare',v:eur(t.netto),b:true,c:PDF_C.green}]); }
+    }
   }
   // ── Dati bancari (nella specifica si possono omettere) ──
   if(m.avv&&!m.senzaBanca){
@@ -6375,6 +6443,9 @@ function unisciVociUguali(voci){
   });
   return out;
 }
+const ETICH_TOT_SPESE='Totale spese (non soggette a IVA ex art. 15 D.P.R. 633/1972)';
+function etichettaCompetenze(spec,t){ return spec&&!t.ivaOn?'Totale competenze (IVA esclusa)':'Totale competenze'; }
+function etichettaFinale(spec,t){ return t.rit?'Netto a pagare (competenze + spese)':spec&&!t.ivaOn?'Totale documento (IVA esclusa)':'Totale da corrispondere (competenze + spese)'; }
 function etichettaTotale(spec,t){ return spec&&!t.ivaOn?'Totale documento (IVA esclusa)':'Totale documento'; }
 const CF_STUDIO='VTLFRC74T03L781W';
 function righeDocumento(item){
@@ -6405,7 +6476,7 @@ function modelloDocumento(){
     intro:plain($('assignmentIntro').value).trim()?rich($('assignmentIntro').value):'',
     voci:unisciVociUguali(state.items.map(it=>({title:it.title,module:it.module,subtotal:Number(it.subtotal||0),servicesHeading:it.servicesHeading,services:asArray(it.services).map(s=>({title:s.title,description:s.description||''})),righe:righeDocumento(it).map(r=>it.module==='millesimi'?[etichettaMillesimi(r[0],r[1]),r[1]]:r)}))),
     t, cassaPerc:val('pensionRate'), ivaPerc:val('vatRate'),
-    descSpese:descrizioneSpese(),
+    descSpese:descrizioneSpese(), spese:speseDoc(),
     banca:{holder:$('bankAccountHolder').value.trim(),bank:$('bankName').value.trim(),iban:$('bankIban').value.trim().toUpperCase(),bic:$('bankBic').value.trim().toUpperCase(),cf:studio.cf||CF_STUDIO,piva:studio.piva||'02998310235'},
     testi, firma:tipo===TIPO_PREV&&plain($('acceptanceText').value).trim().length>0,
     footer:[
