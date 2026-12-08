@@ -811,6 +811,12 @@ body[data-page="documento"] .notif-container{bottom:96px}
 .cx-pdf-pagine canvas{width:100%;height:auto;background:#fff;box-shadow:0 4px 18px rgba(0,0,0,.12);border-radius:2px}
 .cx-pdf-pagine .cx-pdf-attesa{padding:30px;text-align:center;color:var(--ink-soft);font-size:14px}
 
+.badge-annullato{background:#eceff1;color:#6b7378}
+.doc-card.stato-annullato .doc-card-right>div[style]{text-decoration:line-through;color:var(--ink-soft)!important}
+.doc-card.stato-annullato{border-left:4px solid #b0b8bc;opacity:.72}
+.doc-card.stato-annullato .doc-totale{text-decoration:line-through;color:var(--ink-soft)}
+.nota-annullo{font-size:11.5px;color:#9a4b3f;margin-top:3px}
+.btn-annulla{color:#9a4b3f!important}
 .att-sum{margin-top:6px;color:var(--ink-mid)}
 .att-box{margin-top:12px;border-top:1px solid var(--paper-border);padding-top:6px}
 .att-h{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft);margin:10px 0 4px}
@@ -917,7 +923,7 @@ body[data-page="documento"] .notif-container{bottom:96px}
     Impostazioni
   </div>
   <div class="sidebar-footer">
-    <p>Studio Tecnico Vitale · Gestionale<br><span class="versione" title="Data dell’ultimo aggiornamento del gestionale">Versione del 07/12/2026 ore 22:23<script>if(window.__STV_FONTE==="server")document.write(" · copia di riserva")</script></span></p>
+    <p>Studio Tecnico Vitale · Gestionale<br><span class="versione" title="Data dell’ultimo aggiornamento del gestionale">Versione del 08/12/2026 ore 07:54<script>if(window.__STV_FONTE==="server")document.write(" · copia di riserva")</script></span></p>
   </div>
 </nav>
 <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar(false)"></div>
@@ -1395,6 +1401,7 @@ body[data-page="documento"] .notif-container{bottom:96px}
         <option value="bozza">Bozza</option>
         <option value="inviato">Inviato</option>
         <option value="accettato">Accettato</option>
+        <option value="annullato">Annullato</option>
       </select>
       <select id="prev-anno-f" onchange="renderStoricoPrev()"
         style="padding:10px 12px;border:1px solid var(--paper-border);border-radius:var(--radius);font-size:13px;background:var(--white);outline:none">
@@ -1692,6 +1699,7 @@ body[data-page="documento"] .notif-container{bottom:96px}
         <option value="bozza">Bozza</option>
         <option value="inviato">Inviato</option>
         <option value="pagato">Pagato</option>
+        <option value="annullato">Annullato</option>
       </select>
       <select id="par-anno-f" onchange="renderStoricoPar()"
         style="padding:10px 12px;border:1px solid var(--paper-border);border-radius:var(--radius);font-size:13px;background:var(--white);outline:none">
@@ -3745,22 +3753,23 @@ function renderStoricoPrev(){
       <div class="doc-card-left">
         <div class="num-doc">${p.numero||'—'}${p.formato==='calcolatore'?'<span class="tag-calc">'+(p.tipo_documento==='Specifica delle competenze'?'specifica':'calcolatore')+'</span>':''}</div>
         <div class="cliente-doc">${p.titolo_interno||p.oggetto||p.cliente_nome||'—'}</div>
-        <div class="data-doc">${fmtDate(p.data_manuale||p.data)} · ${p.cliente_nome||'—'}${p.oggetto?' · '+p.oggetto:''}</div>
+        <div class="data-doc">${fmtDate(p.data_manuale||p.data)} · ${p.cliente_nome||'—'}${p.oggetto?' · '+p.oggetto:''}</div>${p.stato==='annullato'?`<div class="nota-annullo">Annullato il ${fmtDate(p.annullato_il)}${p.annullato_nota?' — '+h(p.annullato_nota):''}</div>`:''}
       </div>
       <div class="doc-card-right">
         <div class="doc-totale num">${fmt(p.totale)}</div>
         <div style="display:flex;gap:6px">
-          <span class="badge ${p.stato==='accettato'?'badge-accettato':(p.stato==='inviato'?'badge-inviato':'badge-bozza')}">${p.stato==='accettato'?'Accettato':(p.stato==='inviato'?'Inviato':'Bozza')}</span>
+          ${p.stato==='annullato'?`<span class="badge badge-annullato" title="${p.annullato_nota?h(p.annullato_nota):''}">Annullato</span>`:`<span class="badge ${p.stato==='accettato'?'badge-accettato':(p.stato==='inviato'?'badge-inviato':'badge-bozza')}">${p.stato==='accettato'?'Accettato':(p.stato==='inviato'?'Inviato':'Bozza')}</span>`}
         </div>
         <div class="doc-actions">
           <button class="btn btn-secondary btn-xs" onclick="rinominaPrev('${p.id}')">✎ Rinomina</button>
           <button class="btn btn-secondary btn-xs" onclick="openPrevForm('${p.id}')">✏ Modifica</button>
           <button class="btn btn-secondary btn-xs" onclick="duplicaPrev('${p.id}')" title="Duplica come nuovo preventivo">⧉ Duplica</button>
           ${(p.stato||'bozza')==='bozza'?`<button class="btn btn-primary btn-xs" onclick="segnaPreventivoInviato('${p.id}')" title="Segna come inviato">✈ Inviato</button>`:''}
-          ${p.stato!=='accettato'?`<button class="btn btn-secondary btn-xs" onclick="segnaPreventivoAccettato('${p.id}')" title="Segna come accettato">✓ Accettato</button>`:''}
+          ${p.stato!=='accettato'&&p.stato!=='annullato'?`<button class="btn btn-secondary btn-xs" onclick="segnaPreventivoAccettato('${p.id}')" title="Segna come accettato">✓ Accettato</button>`:''}
           <button class="btn btn-secondary btn-xs" onclick="sceltaParcella('prev','${p.id}')" title="Crea avviso di parcella o specifica da questo preventivo">→ Parcella</button>
           <button class="btn btn-success btn-xs" onclick="creaIncaricoDaPreventivo('${p.id}')" title="Crea un incarico richiamando questo preventivo">✓ Crea incarico</button>
           <button class="btn btn-secondary btn-xs" onclick="stampaPrev('${p.id}')">🖨 PDF</button>
+          ${p.stato==='annullato'?`<button class="btn btn-secondary btn-xs" onclick="ripristinaDoc('prev','${p.id}')" title="Annulla l'annullamento">↺ Ripristina</button>`:`<button class="btn btn-secondary btn-xs btn-annulla" onclick="annullaDoc('prev','${p.id}')" title="Annulla il preventivo: resta in archivio ma esce dai totali">⊘ Annulla</button>`}
           <button class="btn btn-ghost btn-xs" style="color:var(--red)" onclick="confirmDel('${p.id}','preventivo')">🗑</button>
         </div>
       </div>
@@ -4072,13 +4081,13 @@ function renderStoricoPar(){
   const el=document.getElementById('par-storico-list');
   if(!filtered.length){el.innerHTML='<div class="empty-state"><div class="icon">💶</div><h3>Nessun avviso di parcella</h3><p>Crea il primo avviso con il pulsante in alto</p></div>';return;}
   el.innerHTML=filtered.map(p=>{
-    const badgeCls=p.stato==='pagato'?'badge-pagato':p.stato==='inviato'?'badge-inviato':'badge-bozza';
-    const badgeTxt=p.stato==='pagato'?'Pagata':p.stato==='inviato'?'Inviata':'Bozza';
-    return `<div class="doc-card stato-${p.stato==='pagato'?'pagato':p.stato==='inviato'?'inviato':'bozza'}">
+    const badgeCls=p.stato==='annullato'?'badge-annullato':p.stato==='pagato'?'badge-pagato':p.stato==='inviato'?'badge-inviato':'badge-bozza';
+    const badgeTxt=p.stato==='annullato'?'Annullata':p.stato==='pagato'?'Pagata':p.stato==='inviato'?'Inviata':'Bozza';
+    return `<div class="doc-card stato-${p.stato==='annullato'?'annullato':p.stato==='pagato'?'pagato':p.stato==='inviato'?'inviato':'bozza'}">
       <div class="doc-card-left">
         <div class="num-doc">${p.numero||'—'}${p.formato==='calcolatore'?'<span class="tag-calc">'+(p.tipo_documento==='Specifica delle competenze'?'specifica':'calcolatore')+'</span>':''}</div>
         <div class="cliente-doc">${p.titolo_interno||p.cliente_nome||'—'}</div>
-        <div class="data-doc">${fmtDate(p.data)} · ${p.cliente_nome||'—'}</div>
+        <div class="data-doc">${fmtDate(p.data)} · ${p.cliente_nome||'—'}</div>${p.stato==='annullato'?`<div class="nota-annullo">Annullata il ${fmtDate(p.annullato_il)}${p.annullato_nota?' — '+h(p.annullato_nota):''}</div>`:''}
       </div>
       <div class="doc-card-right">
         <div class="doc-totale num">${fmt(p.totale)}</div>
@@ -4086,11 +4095,12 @@ function renderStoricoPar(){
         <span class="badge ${badgeCls}">${badgeTxt}</span>
         <div class="doc-actions">
           ${(p.stato||'bozza')==='bozza'?`<button class="btn btn-primary btn-xs" onclick="segnaParcellaInviata('${p.id}')" title="Segna come inviata">✈ Inviata</button>`:''}
-          ${p.stato!=='pagato'?`<button class="btn btn-success btn-xs" onclick="segnaParcellaPagata('${p.id}')" title="Segna come pagata">✓ Pagata</button>`:''}
+          ${p.stato!=='pagato'&&p.stato!=='annullato'?`<button class="btn btn-success btn-xs" onclick="segnaParcellaPagata('${p.id}')" title="Segna come pagata">✓ Pagata</button>`:''}
           <button class="btn btn-secondary btn-xs" onclick="rinominaPar('${p.id}')">✎ Rinomina</button>
           <button class="btn btn-secondary btn-xs" onclick="openParForm('${p.id}')">✏ Modifica</button>
           <button class="btn btn-secondary btn-xs" onclick="duplicaPar('${p.id}')">⧉ Duplica</button>
           <button class="btn btn-secondary btn-xs" onclick="stampaPar('${p.id}')">🖨 PDF</button>
+          ${p.stato==='annullato'?`<button class="btn btn-secondary btn-xs" onclick="ripristinaDoc('par','${p.id}')" title="Annulla l'annullamento">↺ Ripristina</button>`:`<button class="btn btn-secondary btn-xs btn-annulla" onclick="annullaDoc('par','${p.id}')" title="Annulla l'avviso: resta in archivio ma esce da incassi e totali">⊘ Annulla</button>`}
           <button class="btn btn-ghost btn-xs" style="color:var(--red)" onclick="confirmDel('${p.id}','parcella')">🗑</button>
         </div>
       </div>
@@ -5569,7 +5579,7 @@ function syncDocumentMode(){
   $('ritenutaWrap').classList.toggle('hidden',spec);
 
   const st=$('stato'), cur=st.value;
-  const opts=avv?[['bozza','Bozza'],['inviato','Inviata'],['pagato','Pagata']]:[['bozza','Bozza'],['inviato','Inviato'],['accettato','Accettato']];
+  const opts=avv?[['bozza','Bozza'],['inviato','Inviata'],['pagato','Pagata'],['annullato','Annullata']]:[['bozza','Bozza'],['inviato','Inviato'],['accettato','Accettato'],['annullato','Annullato']];
   st.innerHTML=opts.map(o=>`<option value="${o[0]}">${o[1]}</option>`).join('');
   st.value=opts.some(o=>o[0]===cur)?cur:'bozza';
   aggiornaTitolo();
@@ -6046,10 +6056,25 @@ function duplicaPer(id,cliente){
   rtSync(); calculate(); aggiornaTitolo(); tab('dati');
   notify(cliente==='__vuoto'?'Copia pronta: inserisci il nuovo cliente e salva':'Copia pronta: controlla e salva come nuovo preventivo','success');
 }
+// Avvisi del vecchio formato: la copia nasce nel formato nuovo (l'originale resta com'è)
+function duplicaParVecchio(id){
+  const rec=DB.parcelle.find(p=>p.id===id); if(!rec) return;
+  nuovo('parcella'); const d=datiDaPreventivo(rec);
+  if(rec.applica_marca) d.speseRighe=[...(d.speseRighe||[]),{d:'Marca da bollo',q:'1',p:'2',imp:2}];
+  applicaDati(d);
+  $('titoloInterno').value=String(rec.titolo_interno||'').slice(0,120);
+  if(rec.incarico_id&&$('incarico').querySelector(`option[value="${rec.incarico_id}"]`)) $('incarico').value=rec.incarico_id;
+  const rit=$('ritenuta'); if(rit){ rit.checked=!!rec.applica_ritenuta; rit.dispatchEvent(new Event('change',{bubbles:true})); }
+  $('note').value=`Copia dell'avviso n. ${rec.numero||''}.`;
+  rtSync(); calculate(); aggiornaTitolo(); tab('dati');
+  notify('Copia pronta nel nuovo formato: controlla e salva come nuovo avviso','success');
+}
 function duplica(id){
   const rec=DB.preventivi.find(p=>p.id===id)||DB.parcelle.find(p=>p.id===id); if(!rec) return;
   apri(id);
   editingId=null; editingColl=null;
+  // la copia è un documento nuovo: nuova impaginazione e spese su righe
+  if(!(Number(state.layout)>=2)){ state.layout=2; righeSpeseModifica(); renderSpese(); }
   $('numero').value=isAvviso()?nextNumPar():nextNumPrev(); $('data').value=today(); $('stato').value='bozza';
   aggiornaTitolo(); calculate();
   notify('Copia pronta: modificala e salvala come nuovo documento','success');
@@ -6099,10 +6124,21 @@ function datiDaPreventivo(p){
     if(p.codice_sdi) out.campi.clientSdi=p.codice_sdi;
     if(p.pec_destinatario) out.campi.clientPec=p.pec_destinatario;
     if(p.oggetto) out.campi.assignmentHeadline=p.oggetto;
-    out.voci=asArray(p.voci).filter(v=>v&&(v.desc||Number(v.prezzo))).map(v=>{
-      const q=Number(v.qta||1), pr=Number(v.prezzo||0);
-      return voceLibera(v.desc,v.desc,q*pr,q!==1?`Compenso (${NUM.format(q)} ${v.um||''} × ${EURO.format(pr)})`.replace(/\s+/g,' '):'Compenso');
+    // una riga descrittiva senza prezzo seguita da righe brevi con prezzo (es. "appartamenti 15 × 80 €")
+    // diventa una sola voce con le sue righe di calcolo
+    out.voci=[]; let gruppo=null;
+    asArray(p.voci).filter(v=>v&&(v.desc||Number(v.prezzo))).forEach(v=>{
+      const q=Number(v.qta||1), pr=Number(v.prezzo||0), d=String(v.desc||'').trim(), imp=Math.round(q*pr*100)/100;
+      if(!pr&&d){ gruppo=voceLibera(d,d,0,'Compenso'); gruppo.rows=[]; out.voci.push(gruppo); return; }
+      if(gruppo&&d.length<=60){
+        const nome=d.charAt(0).toUpperCase()+d.slice(1);
+        gruppo.rows.push(q!==1||v.um==='u.i.'?[componiRiga(nome,q,pr,''),imp,{t:nome,q,p:pr}]:[nome,imp]);
+        gruppo.subtotal=Math.round((gruppo.subtotal+imp)*100)/100; return;
+      }
+      gruppo=null;
+      out.voci.push(voceLibera(d,d,imp,q!==1?`Compenso (${NUM.format(q)} ${v.um||''} × ${EURO.format(pr)})`.replace(/\s+/g,' '):'Compenso'));
     });
+    out.voci=out.voci.filter(v=>v.subtotal||v.rows.length);
     const sp=asArray(p.spese).filter(x=>x&&Number(x.importo));
     out.spese=sp.reduce((a,x)=>a+Number(x.importo||0),0); out.speseDescr=sp.map(x=>x.desc).filter(Boolean).join('; ');
     out.speseRighe=sp.map(x=>({d:String(x.desc||'Spesa anticipata'),q:'',p:'',imp:Math.round(Number(x.importo||0)*100)/100}));
@@ -6693,7 +6729,7 @@ function anteprimaPdf(){
   catch(e){ console.error(e); notify('Anteprima PDF non riuscita: '+e.message,'error'); }
 }
 
-return { pdfDi, duplicaPer, inviaEmail, creaVociDaTesto, importaFile, _datiDaImport:datiDaImport, daPreventivo, daIncarico, compila, incaricoCambiato, anteprima:anteprimaPdf, _pdf:()=>creaPdf(), scontoTipo, nuovo, apri, salva, stampa, duplica, copiaVociDa, applicaCliente, tab, esci, FORMATO, _calc:()=>{calculate();return totali();}, _state:()=>state };
+return { pdfDi, duplicaPer, duplicaParVecchio, inviaEmail, creaVociDaTesto, importaFile, _datiDaImport:datiDaImport, daPreventivo, daIncarico, compila, incaricoCambiato, anteprima:anteprimaPdf, _pdf:()=>creaPdf(), scontoTipo, nuovo, apri, salva, stampa, duplica, copiaVociDa, applicaCliente, tab, esci, FORMATO, _calc:()=>{calculate();return totali();}, _state:()=>state };
 })();
 
 // ═══════════════════════════════════════════════════════════════
@@ -6719,7 +6755,7 @@ function anteprimaPrev(id){ if(isCx(trovaPrev(id))){CX.apri(id);return CX.tab('a
 function stampaPar(id,preview){ if(isCx(trovaPar(id))){ if(preview){CX.apri(id);return CX.tab('anteprima');} return CX.stampa(id);} return stampaParLegacy(id,preview); }
 function anteprimaPar(id){ if(isCx(trovaPar(id))){CX.apri(id);return CX.tab('anteprima');} return anteprimaParLegacy(id); }
 function duplicaPrev(id){ if(isCx(trovaPrev(id))) return CX.duplica(id); return duplicaPrevLegacy(id); }
-function duplicaPar(id){ if(isCx(trovaPar(id))) return CX.duplica(id); return duplicaParLegacy(id); }
+function duplicaPar(id){ if(isCx(trovaPar(id))) return CX.duplica(id); return CX.duplicaParVecchio(id); }
 function annullaModificaPrev(){editingPrevId=null;nav('storico-preventivi');}
 function annullaModificaPar(){editingParId=null;nav('storico-parcelle');}
 // Cambio rapido di stato dall'elenco: modifica solo lo stato, non il contenuto del documento
@@ -6779,6 +6815,28 @@ function sceltaParcella(origine,id){
   document.getElementById('dapar-avviso').onclick=()=>vai('parcella');
   document.getElementById('dapar-spec').onclick=()=>vai('specifica');
   openModal('modal-dapar');
+}
+
+// ═══ Annullamento di preventivi e avvisi ═══
+// Il documento resta in archivio com'è (numero e contenuto invariati) ma esce da incassi, totali e preventivi in attesa.
+function annullaDoc(tipo,id){
+  const coll=tipo==='prev'?DB.preventivi:DB.parcelle, p=coll.find(x=>x.id===id); if(!p) return;
+  const nome=tipo==='prev'?'il preventivo':"l'avviso";
+  const nota=prompt(`Annullare ${nome} n. ${p.numero||''}?\n\nResterà in archivio, ma non verrà più conteggiato tra gli importi da incassare e nei totali.\n\nMotivo (facoltativo, es. "sostituito dal n. 2026/AP080"):`,'');
+  if(nota===null) return;
+  p.stato_precedente=p.stato||'bozza'; p.stato='annullato'; p.annullato_il=today(); if(nota.trim()) p.annullato_nota=nota.trim(); else delete p.annullato_nota;
+  if(p.cx&&p.cx.fields) p.cx.fields.stato='annullato';
+  saveDB(); tipo==='prev'?renderStoricoPrev():renderStoricoPar(); try{renderDashboard();}catch(e){} try{aggiornaBadgeIncassi();}catch(e){}
+  notify(`${tipo==='prev'?'Preventivo':'Avviso'} ${p.numero||''} annullato`,'success');
+}
+function ripristinaDoc(tipo,id){
+  const coll=tipo==='prev'?DB.preventivi:DB.parcelle, p=coll.find(x=>x.id===id); if(!p) return;
+  if(!confirm(`Ripristinare il documento n. ${p.numero||''}?`)) return;
+  p.stato=p.stato_precedente&&p.stato_precedente!=='annullato'?p.stato_precedente:'inviato';
+  if(p.cx&&p.cx.fields) p.cx.fields.stato=p.stato;
+  delete p.stato_precedente; delete p.annullato_il; delete p.annullato_nota;
+  saveDB(); tipo==='prev'?renderStoricoPrev():renderStoricoPar(); try{renderDashboard();}catch(e){} try{aggiornaBadgeIncassi();}catch(e){}
+  notify('Documento ripristinato','success');
 }
 
 // ═══ Gmail: invio documenti e lettura delle richieste ═══
@@ -7135,7 +7193,7 @@ function attivitaCliente(c,idx){
   const dt=x=>String(x.data||x.data_inc||x.created_at||'');
   ['inc','prev','par'].forEach(k=>out[k].sort((a,b)=>dt(b).localeCompare(dt(a))));
   out.ultima=[...out.inc,...out.prev,...out.par].map(dt).sort().pop()||'';
-  out.daIncassare=out.par.filter(p=>p.stato!=='pagato').reduce((s,p)=>s+importoParcella(p),0);
+  out.daIncassare=out.par.filter(p=>p.stato!=='pagato'&&p.stato!=='annullato').reduce((s,p)=>s+importoParcella(p),0);
   return out;
 }
 function toggleCliente(id){ clientiAperti.has(id)?clientiAperti.delete(id):clientiAperti.add(id); renderClienti(); }
@@ -7151,8 +7209,8 @@ function renderClienti(){
   if(!bar){ const s=document.getElementById('clienti-search'); if(s) s.insertAdjacentHTML('afterend','<select id="clienti-ordine" onchange="renderClienti()" style="padding:8px 10px;border:1px solid var(--paper-border);border-radius:var(--radius);background:#fff;font-size:13px"><option value="recenti">Attività più recenti</option><option value="alfabetico">Ordine alfabetico</option></select>'); }
   if(!clienti.length){list.innerHTML='<div class="empty-state"><div class="icon">👥</div><h3>Nessun cliente trovato</h3><p>Aggiungi un cliente oppure importa le anagrafiche dai documenti già presenti.</p></div>';return;}
   const d=v=>v?fmtDateShort(String(v).slice(0,10)):'';
-  const statoPrev=s=>({accettato:'<span class="badge badge-accettato">Accettato</span>',inviato:'<span class="badge badge-inviato">Inviato</span>'})[s]||'<span class="badge badge-bozza">Bozza</span>';
-  const statoPar=s=>({pagato:'<span class="badge badge-accettato">Pagata</span>',inviato:'<span class="badge badge-inviato">Inviata</span>'})[s]||'<span class="badge badge-bozza">Bozza</span>';
+  const statoPrev=s=>({accettato:'<span class="badge badge-accettato">Accettato</span>',inviato:'<span class="badge badge-inviato">Inviato</span>',annullato:'<span class="badge badge-annullato">Annullato</span>'})[s]||'<span class="badge badge-bozza">Bozza</span>';
+  const statoPar=s=>({pagato:'<span class="badge badge-accettato">Pagata</span>',inviato:'<span class="badge badge-inviato">Inviata</span>',annullato:'<span class="badge badge-annullato">Annullata</span>'})[s]||'<span class="badge badge-bozza">Bozza</span>';
   list.innerHTML=clienti.map(({c,a})=>{
     const aperto=clientiAperti.has(c.id), tot=a.inc.length+a.prev.length+a.par.length;
     const riepilogo=tot?[a.inc.length?`<b>${a.inc.length}</b> ${a.inc.length===1?'incarico':'incarichi'}`:'',a.prev.length?`<b>${a.prev.length}</b> ${a.prev.length===1?'preventivo':'preventivi'}`:'',a.par.length?`<b>${a.par.length}</b> ${a.par.length===1?'parcella':'parcelle'}`:'',a.daIncassare>0?`<span style="color:var(--amber)">da incassare <b>${fmt(a.daIncassare)}</b></span>`:'',a.ultima?`ultima attività ${d(a.ultima)}`:''].filter(Boolean).join(' · '):'<span style="color:var(--ink-soft)">Nessuna attività nel gestionale</span>';
