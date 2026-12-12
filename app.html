@@ -742,6 +742,9 @@ body[data-page="documento"] .notif-container{bottom:96px}
 #cx-root .spese-barra{margin:0 0 8px;border-radius:6px}
 #cx-root .spese-barra .rt-lab{font-size:12px;color:var(--ink-soft);margin-right:4px}
 #cx-root .spese-barra{border:1px solid var(--paper-border,#ddd)}
+#cx-root .righe-grid.acconti-grid{grid-template-columns:minmax(0,1fr) 130px 40px}
+#cx-root .cx-acconti{margin-top:12px}
+@media(max-width:600px){#cx-root .righe-grid.acconti-grid{grid-template-columns:1fr 1fr auto}#cx-root .righe-grid.acconti-grid>:first-child{grid-column:1/-1}}
 
 /* ═══════════ TELEFONO E TABLET (Android, iPad mini) ═══════════ */
 /* schermi touch: niente zoom automatico di iOS sui campi, pulsanti comodi da toccare */
@@ -923,7 +926,7 @@ body[data-page="documento"] .notif-container{bottom:96px}
     Impostazioni
   </div>
   <div class="sidebar-footer">
-    <p>Studio Tecnico Vitale · Gestionale<br><span class="versione" title="Data dell’ultimo aggiornamento del gestionale">Versione del 08/12/2026 ore 07:54<script>if(window.__STV_FONTE==="server")document.write(" · copia di riserva")</script></span></p>
+    <p>Studio Tecnico Vitale · Gestionale<br><span class="versione" title="Data dell’ultimo aggiornamento del gestionale">Versione del 12/12/2026 ore 11:12<script>if(window.__STV_FONTE==="server")document.write(" · copia di riserva")</script></span></p>
   </div>
 </nav>
 <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar(false)"></div>
@@ -2117,6 +2120,13 @@ body[data-page="documento"] .notif-container{bottom:96px}
             <input id="cx-exemptQta" type="number"><input id="cx-exemptPrezzo" type="number">
             <input id="cx-exemptExpenses" type="number" value="0">
           </div>
+        </div>
+        <div class="cx-spese cx-acconti" id="cx-accontiBox">
+          <div class="cx-spese-head"><b>Acconti già corrisposti</b><small>importi già incassati da detrarre: nel documento compaiono sotto il totale, con in evidenza il residuo ancora da corrispondere.</small></div>
+          <div class="righe-grid acconti-grid righe-lab"><span>Descrizione</span><span>Importo €</span><span></span></div>
+          <div id="cx-accontiRighe"></div>
+          <div class="cx-spese-add"><button type="button" class="btn btn-primary btn-sm" id="cx-accontoAdd">+ Acconto</button></div>
+          <div class="cx-spese-tot">Totale acconti: <b id="cx-accontiTot">€ 0,00</b> · Residuo da corrispondere: <b id="cx-residuo">€ 0,00</b></div>
         </div>
         <div class="cx-totals">
           <div><span>Compenso e spese</span><strong id="cx-subtotalValue">€ 0,00</strong></div>
@@ -5190,7 +5200,7 @@ function ricercaDaTopbar(v){
 // ── Utilità economiche ──
 function isAperto(i){return !STATI_CHIUSI.includes(i.stato);}
 function parcelleDaIncassare(){return DB.parcelle.filter(p=>p.stato==='inviato');}
-function importoParcella(p){return Number(p.applica_ritenuta?(p.netto_pagare||p.totale):p.totale)||0;}
+function importoParcella(p){ if(p.da_incassare!=null&&p.acconti_tot>0) return Number(p.da_incassare)||0; return Number(p.applica_ritenuta?(p.netto_pagare||p.totale):p.totale)||0;}
 function giorniDa(ds){if(!ds) return null;return Math.floor((new Date()-new Date(ds+'T12:00:00'))/86400000);}
 const ICO={
   inc:'<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 5H7a2 2 0 00-2 2v8a2 2 0 002 2h6a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h0a2 2 0 002-2M9 5a2 2 0 012-2h0a2 2 0 012 2"/></svg>',
@@ -5578,6 +5588,7 @@ function syncDocumentMode(){
   ['cassaWrap','ivaWrap','ritenutaSpecWrap','bancaSpecWrap'].forEach(k=>$(k).classList.toggle('hidden',!spec));
   $('ritenutaWrap').classList.toggle('hidden',spec);
 
+  { const ab=document.getElementById('cx-accontiBox'); if(ab) ab.classList.toggle('hidden',!avv); }
   const st=$('stato'), cur=st.value;
   const opts=avv?[['bozza','Bozza'],['inviato','Inviata'],['pagato','Pagata'],['annullato','Annullata']]:[['bozza','Bozza'],['inviato','Inviato'],['accettato','Accettato'],['annullato','Annullato']];
   st.innerHTML=opts.map(o=>`<option value="${o[0]}">${o[1]}</option>`).join('');
@@ -5653,6 +5664,9 @@ function bind(){
   barra.querySelectorAll('button').forEach(b=>{ b.addEventListener('mousedown',e=>e.preventDefault()); b.addEventListener('click',()=>{ if(b.dataset.color) formatta('color',b.dataset.color); else formatta(CMD[b.dataset.cmd]); }); });
   const pk=barra.querySelector('.rt-pick input');
   pk.addEventListener('change',()=>formatta('color',pk.value));
+  $('accontoAdd').addEventListener('click',()=>{ state.acconti=asArray(state.acconti); state.acconti.push({d:'Acconto ricevuto il ',imp:0}); renderAcconti(); calculate(); const ins=$('accontiRighe').querySelectorAll('.acc-d'); const l=ins[ins.length-1]; if(l){ l.focus(); l.setSelectionRange(l.value.length,l.value.length); } });
+  $('accontiRighe').addEventListener('input',e=>{ const g=e.target.closest('[data-acc-i]'); if(!g) return; const r=asArray(state.acconti)[Number(g.dataset.accI)]; if(!r) return; r.d=g.querySelector('.acc-d').value; r.imp=Number(g.querySelector('.acc-imp').value||0); calculate(); });
+  $('accontiRighe').addEventListener('click',e=>{ const b=e.target.closest('[data-rimuovi-acc]'); if(!b) return; state.acconti.splice(Number(b.dataset.rimuoviAcc),1); if(!state.acconti.length) state.acconti=undefined; renderAcconti(); calculate(); });
   $('quadro').addEventListener('change',()=>{ state.quadro=$('quadro').checked||undefined; calculate(); });
   $('speseRighe').addEventListener('input',e=>{
     const g=e.target.closest('[data-spesa-i]'); if(!g) return; righeSpeseModifica();
@@ -5678,7 +5692,12 @@ function suffissoSpesa(r){ return spesaCalcolata(r)?componiRiga('X',Number(r.q),
 function etichettaSpesa(r){ const d=plain(r.d).trim()||'Spesa anticipata'; return d+suffissoSpesa(r); }
 function htmlSpesa(r){ if(!isHtml(r.d)||!plain(r.d).trim()) return null; return sanitizeHtml(r.d)+esc(suffissoSpesa(r)); }
 function speseDoc(){ return righeSpese().filter(r=>Math.abs(Number(r.imp||0))>=0.005).map(r=>({l:etichettaSpesa(r),h:htmlSpesa(r),v:Math.round(Number(r.imp||0)*100)/100})); }
+function renderAcconti(){
+  const box=$('accontiRighe'); if(!box) return; const L=asArray(state.acconti);
+  box.innerHTML=L.length?L.map((r,i)=>`<div class="righe-grid acconti-grid" data-acc-i="${i}"><input class="acc-d" value="${esc(r.d||'')}" placeholder="Es. Acconto ricevuto il 15/10/2026 (bonifico)"><input class="acc-imp" type="number" step="0.01" min="0" value="${Number(r.imp||0).toFixed(2)}"><button type="button" class="rimuovi-spesa" title="Elimina" data-rimuovi-acc="${i}">✕</button></div>`).join(''):'<p class="field-hint" style="margin:4px 0 8px">Nessun acconto. Se il cliente ha già versato degli importi, aggiungili qui.</p>';
+}
 function renderSpese(){
+  renderAcconti();
   const box=$('speseRighe'); if(!box) return;
   { const q=$('quadro'), w=document.getElementById('cx-quadroWrap'); if(q){ q.checked=!!state.quadro; w.style.display=Number(state.layout)>=2?'':'none'; } }
   const L=righeSpese();
@@ -5836,7 +5855,8 @@ function totali(){
   const exempt=Math.max(0,val('exemptExpenses')), grand=taxable+vat+exempt;
   const ritOn=isAvviso()&&(spec?$('ritenutaSpec').checked:$('ritenuta').checked), rit=ritOn?imponibile*0.20:0;
   const scontoLabel=sconto?(st==='%'?`Sconto (${NUM.format(Math.min(sv,100))}%)`:'Sconto a corpo'):'';
-  return {subtotal,sconto,scontoLabel,imponibile,cassaOn,ivaOn,pension,taxable,vat,exempt,grand,rit,netto:grand-rit,competenze:taxable+vat,separate:speseNuove()&&exempt>0};
+  const acconti=isAvviso()?Math.round(asArray(state.acconti).reduce((a,r)=>a+Number(r.imp||0),0)*100)/100:0;
+  return {subtotal,sconto,scontoLabel,imponibile,cassaOn,ivaOn,pension,taxable,vat,exempt,grand,rit,netto:grand-rit,competenze:taxable+vat,separate:speseNuove()&&exempt>0,acconti,residuo:Math.round(((rit?grand-rit:grand)-acconti)*100)/100};
 }
 function calculate(){
   try{ syncSpese(); }catch(e){}
@@ -5844,6 +5864,7 @@ function calculate(){
   $('draftAmount').textContent=EURO.format(currentResult.subtotal);
   const t=totali();
   $('subtotalValue').textContent=EURO.format(t.subtotal); $('grandTotalValue').textContent=EURO.format(t.grand);
+  { const at=document.getElementById('cx-accontiTot'); if(at){ at.textContent=EURO.format(t.acconti); document.getElementById('cx-residuo').textContent=EURO.format(t.residuo); } }
   $('scontoOut').textContent=t.sconto?`− ${EURO.format(t.sconto)} · imponibile ${EURO.format(t.imponibile)}`:'';
   document.getElementById('cx-bar-total').textContent=EURO.format(t.rit?t.netto:t.grand);
   document.getElementById('cx-bar-label').textContent=t.rit?'Netto a pagare':'Totale documento';
@@ -5870,6 +5891,11 @@ function renderDocument(t){
   const logo=studio.logo?`<img class="doc-logo" src="${studio.logo}" alt="${esc(studio.nome||'Studio Tecnico Vitale')}">`:`<div class="doc-brand-text">${esc(studio.nome||'Studio Tecnico Vitale')}</div>`;
   const footer=`<b>${esc(studio.nome||'Studio Tecnico Vitale')} ${esc(studio.titolare?'· '+studio.titolare:'geom. Federico')}</b> · ${esc(studio.indirizzo||'Via Don Enrico Girardi n° 4')} · ${esc(studio.comune||'37137 Verona (VR)')}<br>${[studio.tel?'Tel. '+studio.tel:'',studio.cell?'Cell. '+studio.cell:'',studio.email,studio.piva?'P.IVA '+studio.piva:''].filter(Boolean).map(esc).join(' · ')}<br><b>WWW.STUDIOTECNICOVITALE.IT</b>`;
   $('documentPreview').innerHTML=`<div class="doc-brand">${logo}</div><div class="doc-recipient-row"><div><div class="doc-date">VERONA, ${fmtDataDoc($('data').value)}</div>${numero?`<div class="doc-numero">${docType===TIPO_AVVISO?'Avviso':docType===TIPO_SPEC?'Specifica':'Documento'} n. ${esc(numero)}</div>`:''}</div><div class="doc-client"><b>Committente:</b> ${esc(clientFirst)}${clientRest}${place?`<span class="doc-place">${esc(place)}</span>`:''}${taxLine?`<span class="doc-client-tax">${taxLine}</span>`:''}</div></div><div class="doc-header"><h2>${esc(docType)}</h2><p class="doc-project-title">${esc(title)}</p></div><section class="doc-assignment"><h3>Oggetto dell’incarico</h3>${headline?`<div class="assignment-headline rich">${headline}</div>`:''}${plain(assignmentIntro).trim()?`<div class="assignment-intro rich">${rich(assignmentIntro)}</div>`:''}</section>${items||'<div class="doc-empty">Aggiungi una o più voci per comporre il documento finale.</div>'}${state.items.length?`<div class="doc-section"><h3>${t.separate?'Riepilogo delle competenze':'Riepilogo economico complessivo'}</h3><table class="calc-table"><tbody>${summaryRows}</tbody>${t.separate?`<tfoot><tr><td>${etichettaCompetenze(isSpec(),t)}</td><td>${EURO.format(t.competenze)}</td></tr>${t.rit?`<tr class="rit-row"><td>Ritenuta d'acconto 20% (art. 25 D.P.R. 600/1973)</td><td>− ${EURO.format(t.rit)}</td></tr><tr><td>Netto competenze</td><td>${EURO.format(t.competenze-t.rit)}</td></tr>`:''}</tfoot></table></div><div class="doc-section"><h3>Riepilogo delle spese a carico del committente</h3><table class="calc-table spese-tab"><tbody>${speseDoc().map(r=>`<tr><td>${r.h||esc(r.l)}</td><td>${EURO.format(r.v)}</td></tr>`).join('')}</tbody><tfoot><tr><td>${ETICH_TOT_SPESE}</td><td>${EURO.format(t.exempt)}</td></tr></tfoot></table><div class="doc-totale-finale"><span>${etichettaFinale(isSpec(),t)}</span><span>${EURO.format(t.rit?t.netto:t.grand)}</span></div></div>`:`<tfoot><tr><td>${etichettaTotale(isSpec(),t)}</td><td>${EURO.format(t.grand)}</td></tr>${ritRows}</tfoot></table></div>`}`:''}${bankMarkup}${termsMarkup}<div class="doc-studio-footer">${footer}</div>`;
+  if(t.acconti>0){ // acconti già corrisposti e residuo
+    const secs=[...$('documentPreview').querySelectorAll('.doc-section')].filter(x=>/Riepilogo/.test((x.querySelector('h3')||{}).textContent||'')); const last=secs[secs.length-1];
+    const html=`<div class="doc-section"><h3>Acconti già corrisposti</h3><table class="calc-table"><tbody>${asArray(state.acconti).filter(r=>Number(r.imp)>0).map(r=>`<tr class="rit-row"><td>${esc(r.d||'Acconto')}</td><td>− ${EURO.format(Number(r.imp))}</td></tr>`).join('')}</tbody></table><div class="doc-totale-finale"><span>Residuo da corrispondere</span><span>${EURO.format(t.residuo)}</span></div></div>`;
+    if(last) last.insertAdjacentHTML('afterend',html);
+  }
 }
 
 // ── Campi salvati (stessa logica dell'app Codex) ──
@@ -5889,7 +5915,7 @@ function applicaCampi(data){
   state.extraSelected={}; Object.entries(s.extraSelected||{}).forEach(([k,v])=>state.extraSelected[k]=asArray(v));
   if(s.libera&&s.libera.rows) state.libera={rows:asArray(s.libera.rows)};
   if(s.spese!==undefined||data.speseV2) state.spese=asArray(s.spese).map(r=>({d:r.d||'',q:r.q??'',p:r.p??'',imp:Number(r.imp||0)})); else state.spese=undefined;
-  state.layout=s.layout||undefined; state.quadro=s.quadro||undefined; // impaginazione 2 solo per i documenti nuovi
+  state.layout=s.layout||undefined; state.quadro=s.quadro||undefined; state.acconti=s.acconti?asArray(s.acconti).map(r=>({d:r.d||'',imp:Number(r.imp||0)})):undefined; // impaginazione 2 solo per i documenti nuovi
   state.extraPrices=s.extraPrices||{}; state.extraExpenses=s.extraExpenses||{}; state.extraVariant={...state.extraVariant,...(s.extraVariant||{})};
   qa('#cx-buildServices input').forEach(x=>x.checked=asArray(data.buildSelected).includes(x.value));
   qa('#cx-dmServices input').forEach(x=>x.checked=asArray(data.dmSelected).includes(x.value));
@@ -5989,7 +6015,7 @@ function salva(stato){
     created_at:prec.created_at||new Date().toISOString(), updated_at:new Date().toISOString(),
     cx:raccogliCampi()
   });
-  if(avv){ Object.assign(rec,{totSpese:t.exempt, applica_ritenuta:t.rit>0, ritenuta:t.rit, netto_pagare:t.netto, applica_marca:false}); }
+  if(avv){ Object.assign(rec,{totSpese:t.exempt, applica_ritenuta:t.rit>0, ritenuta:t.rit, netto_pagare:t.netto, applica_marca:false}); if(t.acconti>0){ rec.acconti_tot=t.acconti; rec.da_incassare=t.residuo; } else { delete rec.acconti_tot; delete rec.da_incassare; } }
   if(rec.stato==='accettato'&&!rec.accettato_il) rec.accettato_il=today();
   const pulito=JSON.parse(JSON.stringify(rec)); // Firebase non accetta valori "undefined"
   const idx=DB[coll].findIndex(p=>p.id===pulito.id);
@@ -6514,7 +6540,8 @@ function creaPdf(){
     if(t.separate) R.push({l:'Spese a carico del committente (non soggette a IVA)',v:eur(t.exempt)});
     else if(t.exempt>0) R.push({l:'Spese anticipate (non soggette a IVA)',v:eur(t.exempt)});
     if(t.rit) R.push({l:"Ritenuta d'acconto 20%",v:'- '+eur(t.rit),c:PDF_C.red});
-    const tot=t.rit?t.netto:t.grand, etTot=t.rit?'NETTO A PAGARE':(m.spec&&!t.ivaOn?'TOTALE (IVA ESCLUSA)':'TOTALE COMPLESSIVO');
+    if(t.acconti>0) R.push({l:'Acconti già corrisposti',v:'- '+eur(t.acconti),c:PDF_C.red});
+    const tot=t.acconti>0?t.residuo:(t.rit?t.netto:t.grand), etTot=t.acconti>0?'RESIDUO DA CORRISPONDERE':t.rit?'NETTO A PAGARE':(m.spec&&!t.ivaOn?'TOTALE (IVA ESCLUSA)':'TOTALE COMPLESSIVO');
     y+=5; spazio(22+R.length*7.6+14);
     titoloSezione('Quadro riassuntivo');
     tabella(R);
@@ -6565,6 +6592,15 @@ function creaPdf(){
     if(t.exempt>0) R.push({l:`${m.descSpese} · non soggette a IVA ex art. 15, D.P.R. 633/1972`,v:eur(t.exempt)});
     tabella(R,{l:etichettaTotale(m.spec,t),v:eur(t.grand)});
     if(t.rit){ tabella([{l:"Ritenuta d'acconto 20% (art. 25 D.P.R. 600/1973)",v:'- '+eur(t.rit),c:PDF_C.red},{l:'Netto a pagare',v:eur(t.netto),b:true,c:PDF_C.green}]); }
+    }
+    // ── Acconti già corrisposti e residuo da corrispondere ──
+    if(t.acconti>0){
+      y+=4; spazio(24+m.acconti.length*7.7+14);
+      sottotitolo('Acconti già corrisposti');
+      tabella(m.acconti.map(r=>({l:r.d||'Acconto',v:'- '+eur(r.imp),c:PDF_C.red})),{l:'Totale acconti già corrisposti',v:'- '+eur(t.acconti)});
+      y+=3; doc.setFillColor(238,248,252); doc.setDrawColor(184,232,246); doc.roundedRect(ML,y,W,11,2,2,'FD');
+      font('bold',11,PDF_C.azd); doc.text('RESIDUO DA CORRISPONDERE',ML+3,y+7.2); doc.text(pdfSafe(eur(t.residuo)),ML+W-3,y+7.2,{align:'right'});
+      y+=13;
     }
   }
   // ── Dati bancari (nella specifica si possono omettere) ──
@@ -6674,7 +6710,7 @@ function modelloDocumento(){
     oggetto:$('projectTitle').value.trim(),
     headline:plain(hl).trim()?rich(hl):esc([...new Set(state.items.map(i=>i.title))].join('; ')),
     intro:plain($('assignmentIntro').value).trim()?rich($('assignmentIntro').value):'',
-    v2:V2, quadro:!!state.quadro, voci:unisciVociUguali(state.items.map(it=>({title:it.title,module:it.module,subtotal:Number(it.subtotal||0),servicesHeading:it.servicesHeading,services:asArray(it.services).map(s=>({title:s.title,description:V2?pulisciDescrizione(s.description||''):(s.description||'')})),righe:(V2?unisciAccessori(righeDocumento(it)):righeDocumento(it)).map(r=>it.module==='millesimi'?[etichettaMillesimi(r[0],r[1]),r[1]]:r)}))),
+    v2:V2, quadro:!!state.quadro, acconti:avv?asArray(state.acconti).filter(r=>Number(r.imp)>0).map(r=>({d:String(r.d||'').trim(),imp:Number(r.imp)})):[], voci:unisciVociUguali(state.items.map(it=>({title:it.title,module:it.module,subtotal:Number(it.subtotal||0),servicesHeading:it.servicesHeading,services:asArray(it.services).map(s=>({title:s.title,description:V2?pulisciDescrizione(s.description||''):(s.description||'')})),righe:(V2?unisciAccessori(righeDocumento(it)):righeDocumento(it)).map(r=>it.module==='millesimi'?[etichettaMillesimi(r[0],r[1]),r[1]]:r)}))),
     t, cassaPerc:val('pensionRate'), ivaPerc:val('vatRate'),
     descSpese:descrizioneSpese(), spese:speseDoc(),
     banca:{holder:$('bankAccountHolder').value.trim(),bank:$('bankName').value.trim(),iban:$('bankIban').value.trim().toUpperCase(),bic:$('bankBic').value.trim().toUpperCase(),cf:studio.cf||CF_STUDIO,piva:studio.piva||'02998310235'},
