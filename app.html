@@ -829,6 +829,18 @@ body[data-page="documento"] .notif-container{bottom:96px}
 .doc-card.stato-annullato{border-left:4px solid #b0b8bc;opacity:.72}
 .doc-card.stato-annullato .doc-totale{text-decoration:line-through;color:var(--ink-soft)}
 .nota-annullo{font-size:11.5px;color:#9a4b3f;margin-top:3px}
+.pag-riep{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.pag-riep>div{background:var(--paper-2,#f6f8f9);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;font-size:12px;color:var(--ink-soft)}
+.pag-riep b{font-size:16px;color:var(--ink)}
+.pag-l{border:1px solid var(--paper-border,#e5e7eb);border-radius:8px;margin-bottom:12px}
+.pag-r{display:grid;grid-template-columns:90px 1fr auto 30px;gap:8px;align-items:center;padding:7px 10px;border-bottom:1px solid var(--paper-border,#eee);font-size:13px}
+.pag-r:last-child{border-bottom:0}
+.pag-n{color:var(--ink-soft)}
+.pag-vuoto{font-size:13px;color:var(--ink-soft);margin:0 0 12px}
+.pag-new{border-top:1px dashed var(--paper-border,#ddd);padding-top:12px}
+.pag-new-t{font-weight:600;font-size:13.5px;margin-bottom:8px}
+.pag-info{font-size:11.5px;color:#166534;margin-top:3px}
+@media(max-width:600px){.pag-riep{grid-template-columns:1fr}.pag-r{grid-template-columns:72px 1fr auto 30px}}
 .tag-fase{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:9px;background:#fff3e0;color:#a5560a;font-size:10.5px;font-weight:600;vertical-align:middle}
 .btn-annulla{color:#9a4b3f!important}
 .att-sum{margin-top:6px;color:var(--ink-mid)}
@@ -937,7 +949,7 @@ body[data-page="documento"] .notif-container{bottom:96px}
     Impostazioni
   </div>
   <div class="sidebar-footer">
-    <p>Studio Tecnico Vitale · Gestionale<br><span class="versione" title="Data dell’ultimo aggiornamento del gestionale">Versione del 13/12/2026 ore 11:30<script>if(window.__STV_FONTE==="server")document.write(" · copia di riserva")</script></span></p>
+    <p>Studio Tecnico Vitale · Gestionale<br><span class="versione" title="Data dell’ultimo aggiornamento del gestionale">Versione del 13/12/2026 ore 11:41<script>if(window.__STV_FONTE==="server")document.write(" · copia di riserva")</script></span></p>
   </div>
 </nav>
 <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar(false)"></div>
@@ -4118,7 +4130,7 @@ function renderStoricoPar(){
       <div class="doc-card-left">
         <div class="num-doc">${p.numero||'—'}${p.formato==='calcolatore'?'<span class="tag-calc">'+(p.tipo_documento==='Specifica delle competenze'?'specifica':'calcolatore')+'</span>':''}${p.fase?'<span class="tag-fase">'+h(p.fase)+'</span>':''}</div>
         <div class="cliente-doc">${p.titolo_interno||p.cliente_nome||'—'}</div>
-        <div class="data-doc">${fmtDate(p.data)} · ${p.cliente_nome||'—'}</div>${p.stato==='annullato'?`<div class="nota-annullo">Annullata il ${fmtDate(p.annullato_il)}${p.annullato_nota?' — '+h(p.annullato_nota):''}</div>`:''}
+        <div class="data-doc">${fmtDate(p.data)} · ${p.cliente_nome||'—'}</div>${p.stato==='annullato'?`<div class="nota-annullo">Annullata il ${fmtDate(p.annullato_il)}${p.annullato_nota?' — '+h(p.annullato_nota):''}</div>`:''}${p.stato!=='annullato'&&pagamentiParcella(p).length?`<div class="pag-info">Incassato ${fmt(incassatoParcella(p))}${p.stato!=='pagato'?' · residuo '+fmt(importoParcella(p)):''}</div>`:''}
       </div>
       <div class="doc-card-right">
         <div class="doc-totale num">${fmt(p.totale)}</div>
@@ -4127,6 +4139,7 @@ function renderStoricoPar(){
         <div class="doc-actions">
           ${(p.stato||'bozza')==='bozza'?`<button class="btn btn-primary btn-xs" onclick="segnaParcellaInviata('${p.id}')" title="Segna come inviata">✈ Inviata</button>`:''}
           ${p.stato!=='pagato'&&p.stato!=='annullato'?`<button class="btn btn-success btn-xs" onclick="segnaParcellaPagata('${p.id}')" title="Segna come pagata">✓ Pagata</button>`:''}
+          ${p.stato!=='annullato'&&(p.stato!=='pagato'||pagamentiParcella(p).length)?`<button class="btn btn-secondary btn-xs" onclick="apriPagamenti('${p.id}')" title="Registra acconti e pagamenti ricevuti">€ Pagamenti${pagamentiParcella(p).length?' ('+pagamentiParcella(p).length+')':''}</button>`:''}
           <button class="btn btn-secondary btn-xs" onclick="rinominaPar('${p.id}')">✎ Rinomina</button>
           <button class="btn btn-secondary btn-xs" onclick="openParForm('${p.id}')">✏ Modifica</button>
           <button class="btn btn-secondary btn-xs" onclick="duplicaPar('${p.id}')">⧉ Duplica</button>
@@ -5221,7 +5234,7 @@ function ricercaDaTopbar(v){
 // ── Utilità economiche ──
 function isAperto(i){return !STATI_CHIUSI.includes(i.stato);}
 function parcelleDaIncassare(){return DB.parcelle.filter(p=>p.stato==='inviato');}
-function importoParcella(p){ if(p.da_incassare!=null&&p.acconti_tot>0) return Number(p.da_incassare)||0; return Number(p.applica_ritenuta?(p.netto_pagare||p.totale):p.totale)||0;}
+// importoParcella / dovutoParcella / incassatoParcella: vedi pagamenti.js
 function giorniDa(ds){if(!ds) return null;return Math.floor((new Date()-new Date(ds+'T12:00:00'))/86400000);}
 const ICO={
   inc:'<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 5H7a2 2 0 00-2 2v8a2 2 0 002 2h6a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h0a2 2 0 002-2M9 5a2 2 0 012-2h0a2 2 0 012 2"/></svg>',
@@ -5242,7 +5255,7 @@ function renderDashboard(){
   const daInc=parcelleDaIncassare().sort((a,b)=>new Date(a.data||0)-new Date(b.data||0));
   const totDaInc=daInc.reduce((s,p)=>s+importoParcella(p),0);
   const pagateAnno=DB.parcelle.filter(p=>p.stato==='pagato'&&String(p.data||'').startsWith(String(anno)));
-  const incAnno=pagateAnno.reduce((s,p)=>s+importoParcella(p),0)+DB.incarichi.reduce((s,i)=>s+(i.pagamenti||[]).filter(x=>String(x.data||'').startsWith(String(anno))).reduce((a,x)=>a+(parseFloat(x.importo)||0),0),0);
+  const incAnno=incassatoParcelleAnno(anno)+DB.incarichi.reduce((s,i)=>s+(i.pagamenti||[]).filter(x=>String(x.data||'').startsWith(String(anno))).reduce((a,x)=>a+(parseFloat(x.importo)||0),0),0);
 
   const b=document.getElementById('badge-sc');
   if(b){b.textContent=scad.length;b.classList.toggle('show',scad.length>0);}
@@ -7385,9 +7398,9 @@ function renderIncassi(){
     ${L.map(x=>`<div class="inc-row ${x.rit>0?'scaduta':''}">
       <div class="inc-doc" onclick="openParForm('${h(x.p.id)}')"><b>${h(x.p.numero||'')}</b><small>${d(x.p.data)}</small></div>
       <div class="inc-cli" onclick="openParForm('${h(x.p.id)}')"><b>${h(x.cli.nome)}</b><small>${h(x.p.titolo_interno||x.p.oggetto||'')}</small></div>
-      <div class="inc-imp num">${fmt(x.imp)}</div>
+      <div class="inc-imp num">${fmt(x.imp)}${incassatoParcella(x.p)>0?`<small class="pag-info" style="display:block">già incassati ${fmt(incassatoParcella(x.p))}</small>`:''}</div>
       <div class="inc-rit">${badge(x)}${x.sol.length?`<small>${x.sol.length===1?'sollecitato':'sollecitato '+x.sol.length+' volte'} · ultimo ${d(x.sol[x.sol.length-1])}</small>`:''}</div>
-      <div class="inc-act"><button class="btn btn-primary btn-xs" onclick="sollecitaParcella('${h(x.p.id)}')">✉ Sollecito</button><button class="btn btn-success btn-xs" onclick="segnaParcellaPagata('${h(x.p.id)}');renderIncassi()">✓ Pagata</button></div>
+      <div class="inc-act"><button class="btn btn-primary btn-xs" onclick="sollecitaParcella('${h(x.p.id)}')">✉ Sollecito</button><button class="btn btn-secondary btn-xs" onclick="apriPagamenti('${h(x.p.id)}')">€ Acconto</button><button class="btn btn-success btn-xs" onclick="segnaParcellaPagata('${h(x.p.id)}');renderIncassi()">✓ Pagata</button></div>
     </div>`).join('')}
   </div>
   <div class="card" style="margin-top:18px">
@@ -7443,6 +7456,88 @@ function duplicaPrev(id){
   document.getElementById('dup-ok').onclick=()=>{ const v=document.getElementById('dup-cli').value; closeModal('modal-dup'); CX.duplicaPer(id,v); };
   openModal('modal-dup');
 }
+// ═══ Pagamenti ricevuti sugli avvisi (acconti e saldo) ═══
+// Ogni avviso può avere più pagamenti {data, importo, nota}. Il residuo da incassare è il dovuto meno i pagamenti;
+// quando il residuo arriva a zero l'avviso passa da solo a "pagato". Il contenuto del documento non cambia.
+function dovutoParcella(p){ if(p.da_incassare!=null&&p.acconti_tot>0) return Number(p.da_incassare)||0; return Number(p.applica_ritenuta?(p.netto_pagare||p.totale):p.totale)||0; }
+function pagamentiParcella(p){ return asArray(p.pagamenti).filter(x=>x&&Number(x.importo)); }
+function incassatoParcella(p){ return Math.round(pagamentiParcella(p).reduce((s,x)=>s+Number(x.importo||0),0)*100)/100; }
+// importo ancora da incassare (usato da Incassi, Dashboard e scheda cliente)
+function importoParcella(p){ return Math.max(0,Math.round((dovutoParcella(p)-incassatoParcella(p))*100)/100); }
+// incassato nell'anno: pagamenti registrati con la loro data + avvisi segnati pagati senza pagamenti registrati
+function incassatoParcelleAnno(anno){
+  const a=String(anno); let tot=0;
+  (DB.parcelle||[]).forEach(p=>{
+    if(p.stato==='annullato') return;
+    const pag=pagamentiParcella(p);
+    if(pag.length) tot+=pag.filter(x=>String(x.data||'').startsWith(a)).reduce((s,x)=>s+Number(x.importo||0),0);
+    else if(p.stato==='pagato'&&String(p.data||'').startsWith(a)) tot+=dovutoParcella(p);
+  });
+  return tot;
+}
+function _aggiornaDopoPagamento(){
+  try{ if(document.getElementById('par-storico-list')) renderStoricoPar(); }catch(e){}
+  try{ renderIncassi(); }catch(e){} try{ renderDashboard(); }catch(e){} try{ aggiornaBadgeIncassi(); }catch(e){}
+}
+function _statoDaPagamenti(p){
+  const res=importoParcella(p);
+  if(pagamentiParcella(p).length&&res<=0.01){ if(p.stato!=='pagato'){ p.stato='pagato'; const ult=pagamentiParcella(p).map(x=>x.data).sort().pop(); p.pagato_il=ult||today(); } }
+  else if(p.stato==='pagato'&&pagamentiParcella(p).length&&res>0.01){ p.stato='inviato'; delete p.pagato_il; }
+  if(p.cx&&p.cx.fields) p.cx.fields.stato=p.stato;
+}
+function apriPagamenti(id){
+  const p=(DB.parcelle||[]).find(x=>x.id===id); if(!p) return;
+  let m=document.getElementById('modal-pagpar');
+  if(!m){
+    document.body.insertAdjacentHTML('beforeend',`<div class="modal-overlay" id="modal-pagpar"><div class="modal" style="max-width:520px">
+      <div class="modal-header"><span class="modal-title" id="pp-tit">Pagamenti ricevuti</span><button class="modal-close" onclick="closeModal('modal-pagpar')">×</button></div>
+      <div class="modal-body"><div id="pp-riep" class="pp-riep"></div><div id="pp-lista"></div>
+        <div class="pag-new"><div class="pag-new-t">Registra un pagamento ricevuto</div>
+          <div class="form-grid-3"><div class="field"><label>Data</label><input type="date" id="pagx-data"></div>
+          <div class="field"><label>Importo (€)</label><input type="number" step="0.01" min="0" id="pagx-imp"></div>
+          <div class="field"><label>Nota</label><input id="pagx-nota" placeholder="Es. acconto con bonifico"></div></div>
+          <button class="btn btn-primary" id="pagx-ok" style="width:100%;margin-top:6px">+ Registra pagamento</button></div></div></div></div>`);
+    m=document.getElementById('modal-pagpar');
+  }
+  const disegna=()=>{
+    const dov=dovutoParcella(p), inc=incassatoParcella(p), res=importoParcella(p), L=pagamentiParcella(p);
+    document.getElementById('pp-tit').textContent=`Pagamenti · avviso n. ${p.numero||''}`;
+    document.getElementById('pp-riep').innerHTML=`<div><span>Da pagare${p.applica_ritenuta?' (netto ritenuta)':''}</span><b class="num">${fmt(dov)}</b></div><div><span>Incassato</span><b class="num" style="color:#166534">${fmt(inc)}</b></div><div><span>Residuo</span><b class="num" style="color:${res>0.01?'#c0392b':'#166534'}">${fmt(res)}</b></div>`;
+    document.getElementById('pp-lista').innerHTML=L.length?`<div class="pag-l">${asArray(p.pagamenti).map((x,i)=>x&&Number(x.importo)?`<div class="pag-r"><span>${fmtDateShort(String(x.data||'').slice(0,10))}</span><span class="pag-n">${h(x.nota||'')}</span><b class="num">${fmt(Number(x.importo))}</b><button class="btn btn-ghost btn-xs" style="color:var(--red)" title="Elimina" onclick="eliminaPagamento('${h(p.id)}',${i})">✕</button></div>`:'').join('')}</div>`:'<p class="pag-vuoto">Nessun pagamento registrato.</p>';
+    document.getElementById('pagx-data').value=today(); document.getElementById('pagx-imp').value=res>0?res.toFixed(2):''; document.getElementById('pagx-nota').value=L.length?'':'Acconto';
+  };
+  disegna(); m._disegna=disegna;
+  document.getElementById('pagx-ok').onclick=()=>{
+    const imp=Math.round(Number(document.getElementById('pagx-imp').value||0)*100)/100;
+    if(!(imp>0)){ notify('Indica l’importo ricevuto','error'); return; }
+    const data=document.getElementById('pagx-data').value||today();
+    let nota=document.getElementById('pagx-nota').value.trim();
+    if(imp>=importoParcella(p)-0.01&&(!nota||/^acconto$/i.test(nota))) nota=pagamentiParcella(p).length?'Saldo':'Pagamento';
+    p.pagamenti=asArray(p.pagamenti).concat({data,importo:imp,nota});
+    _statoDaPagamenti(p); saveDB(); disegna(); _aggiornaDopoPagamento();
+    notify(p.stato==='pagato'?`Avviso ${p.numero||''} saldato`:`Pagamento registrato · residuo ${fmt(importoParcella(p))}`,'success');
+  };
+  openModal('modal-pagpar');
+}
+function eliminaPagamento(id,i){
+  const p=(DB.parcelle||[]).find(x=>x.id===id); if(!p) return;
+  if(!confirm('Eliminare questo pagamento?')) return;
+  const L=asArray(p.pagamenti); L.splice(i,1); p.pagamenti=L;
+  _statoDaPagamenti(p); saveDB(); _aggiornaDopoPagamento();
+  const m=document.getElementById('modal-pagpar'); if(m&&m._disegna) m._disegna();
+}
+// "✓ Pagata" con acconti già registrati: registra il saldo del residuo, così i conti tornano
+const _segnaPagataBase=typeof segnaParcellaPagata==='function'?segnaParcellaPagata:null;
+segnaParcellaPagata=function(id){
+  const p=(DB.parcelle||[]).find(x=>x.id===id); if(!p) return;
+  if(pagamentiParcella(p).length){
+    const res=importoParcella(p);
+    if(res>0.01) p.pagamenti=asArray(p.pagamenti).concat({data:today(),importo:res,nota:'Saldo'});
+    _statoDaPagamenti(p); p.stato='pagato'; p.pagato_il=p.pagato_il||today(); if(p.cx&&p.cx.fields) p.cx.fields.stato='pagato';
+    saveDB(); _aggiornaDopoPagamento(); notify('Avviso '+(p.numero||'')+' saldato','success'); return;
+  }
+  if(_segnaPagataBase) _segnaPagataBase(id);
+};
 
 // ═══ Dettatura vocale: scrive nel campo dove si trova il cursore ═══
 (function(){
