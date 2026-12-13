@@ -746,6 +746,16 @@ body[data-page="documento"] .notif-container{bottom:96px}
 #cx-root .cx-acconti{margin-top:12px}
 @media(max-width:600px){#cx-root .righe-grid.acconti-grid{grid-template-columns:1fr 1fr auto}#cx-root .righe-grid.acconti-grid>:first-child{grid-column:1/-1}}
 
+#cx-root .svc-box{border:1px solid #e3eef3;border-radius:10px;padding:10px 12px;margin:10px 0}
+#cx-root .svc-top{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+#cx-root .svc-top input{flex:1}
+#cx-root .svc-n{width:24px;height:24px;border-radius:50%;background:#e8f6fb;color:#0b6f93;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex:none}
+#cx-root .svc-top .svc-del{border:none;background:none;color:#b91c1c;font-size:18px;cursor:pointer}
+#cx-root .svc-adv{margin:8px 0;font-size:12.5px;color:var(--ink-soft)}
+#cx-root .svc-adv input{margin-top:6px;width:100%}
+#cx-root .link-btn{background:none;border:none;color:#0b6f93;font-size:13px;cursor:pointer;padding:8px 0;text-align:left}
+#cx-root .link-btn:hover{text-decoration:underline}
+
 /* ═══════════ TELEFONO E TABLET (Android, iPad mini) ═══════════ */
 /* schermi touch: niente zoom automatico di iOS sui campi, pulsanti comodi da toccare */
 @media (pointer:coarse){
@@ -926,7 +936,7 @@ body[data-page="documento"] .notif-container{bottom:96px}
     Impostazioni
   </div>
   <div class="sidebar-footer">
-    <p>Studio Tecnico Vitale · Gestionale<br><span class="versione" title="Data dell’ultimo aggiornamento del gestionale">Versione del 12/12/2026 ore 11:29<script>if(window.__STV_FONTE==="server")document.write(" · copia di riserva")</script></span></p>
+    <p>Studio Tecnico Vitale · Gestionale<br><span class="versione" title="Data dell’ultimo aggiornamento del gestionale">Versione del 13/12/2026 ore 09:53<script>if(window.__STV_FONTE==="server")document.write(" · copia di riserva")</script></span></p>
   </div>
 </nav>
 <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar(false)"></div>
@@ -5807,7 +5817,7 @@ function handleItemAction(e){
 function handleItemAmountInput(e){
   const input=e.target.closest('input[data-item-total],input[data-row-amount],input[data-row-label],input[data-row-q],input[data-row-p],input[data-services-heading],input[data-service-title],textarea[data-service-description],input[data-item-title]'); if(!input)return;
   const index=Number(input.dataset.index), item=state.items[index]; if(!item)return;
-  if(input.dataset.itemTitle!==undefined){ item.title=input.value; const b=input.closest('.document-item-card').querySelector('.item-main b'); if(b) b.textContent=input.value; }
+  if(input.dataset.itemTitle!==undefined){ if(item.services.length===1&&_nt(item.services[0].title)===_nt(item.title)) item.services[0].title=input.value; item.title=input.value; const b=input.closest('.document-item-card').querySelector('.item-main b'); if(b) b.textContent=input.value; }
   else if(input.dataset.servicesHeading!==undefined) item.servicesHeading=input.value;
   else if(input.dataset.serviceTitle!==undefined){ const service=item.services[Number(input.dataset.serviceTitle)]; if(service)service.title=input.value; }
   else if(input.dataset.serviceDescription!==undefined){ const service=item.services[Number(input.dataset.serviceDescription)]; if(service)service.description=input.value; }
@@ -5846,9 +5856,27 @@ function aggiornaRiga(index,r){
   item.subtotal=Math.round(item.rows.reduce((sum,row)=>sum+Number(row[1]||0),0)*100)/100;
   const total=box.querySelector(`input[data-item-total][data-index="${index}"]`); if(total) total.value=item.subtotal.toFixed(2);
 }
+// Editor della voce, snello: un titolo, una descrizione e le righe di calcolo.
+// Più prestazioni separate solo se servono (es. voci create dai moduli o aggiunte a mano).
+const _nt=s=>plain(String(s||'')).trim().toLowerCase().replace(/\s+/g,' ');
+function editorVoce(item,i){
+  if(Number(state.layout)>=2&&!item.services.length) item.services.push({title:'',description:'',refs:''});
+  const multi=item.services.length>1;
+  const desc=(svc,k)=>`<div class="rt" data-rt="cx-svc-${i}-${k}"></div><textarea id="cx-svc-${i}-${k}" class="rt-src" data-service-description="${k}" data-index="${i}">${esc(svc.description||'')}</textarea>`;
+  let corpo;
+  if(!multi){
+    const s0=item.services[0]||{title:'',description:''};
+    const titoloDiverso=String(s0.title||'').trim()&&_nt(s0.title)!==_nt(item.title);
+    corpo=`${titoloDiverso?`<label>Titolo della prestazione<input data-service-title="0" data-index="${i}" value="${esc(s0.title)}"></label>`:''}${item.services.length?`<label>Descrizione della prestazione</label>${desc(s0,0)}`:''}`;
+  } else {
+    corpo=item.services.map((svc,k)=>`<fieldset class="svc-box"><div class="svc-top"><span class="svc-n">${k+1}</span><input data-service-title="${k}" data-index="${i}" value="${esc(svc.title)}" placeholder="Titolo della prestazione (facoltativo)"><button type="button" class="svc-del" data-action="del-svc" data-index="${i}" data-svc="${k}" title="Rimuovi questa prestazione">×</button></div>${desc(svc,k)}</fieldset>`).join('')
+      +`<details class="svc-adv"><summary>Titolo dell’elenco delle prestazioni</summary><input data-services-heading data-index="${i}" value="${esc(item.servicesHeading||'Prestazioni comprese')}"></details>`;
+  }
+  return `<details class="item-editor" ${item._aperta?'open':''} data-index="${i}"><summary>✏ Modifica titolo, descrizione e importi</summary><div class="service-text-editor"><label>Titolo della voce<input data-item-title data-index="${i}" value="${esc(item.title)}"></label>${corpo}<button type="button" class="link-btn" data-action="add-svc" data-index="${i}">+ Aggiungi un’altra prestazione a questa voce</button></div></details>`;
+}
 function renderItems(){
   $('itemCount').textContent=`${state.items.length} ${state.items.length===1?'voce':'voci'}`;
-  $('documentItems').innerHTML=state.items.length?state.items.map((item,i)=>`<article class="document-item-card"><span class="item-index">${i+1}</span><div class="item-main"><b>${esc(item.title)}</b><small>${esc(item.moduleLabel)} · ${item.services.length} ${item.services.length===1?'prestazione':'prestazioni'}</small></div><label class="item-value-field"><span>Importo voce (€)</span><input type="number" step="0.01" data-item-total data-index="${i}" value="${Number(item.subtotal||0).toFixed(2)}"></label><div class="item-tools"><button type="button" data-action="up" data-index="${i}" title="Sposta su" ${i===0?'disabled':''}>↑</button><button type="button" data-action="down" data-index="${i}" title="Sposta giù" ${i===state.items.length-1?'disabled':''}>↓</button><button type="button" data-action="duplicate" data-index="${i}" title="Duplica">⧉</button><button class="remove-item" type="button" data-action="remove" data-index="${i}" title="Rimuovi">×</button></div><details class="item-editor" ${item._aperta?'open':''} data-index="${i}"><summary>✏ Personalizza i testi e gli importi di questa voce</summary><div class="service-text-editor"><label>Titolo della voce<input data-item-title data-index="${i}" value="${esc(item.title)}"></label><label>Titolo della sezione prestazioni<input data-services-heading data-index="${i}" value="${esc(item.servicesHeading||'Prestazioni comprese')}"></label>${item.services.map((service,serviceIndex)=>`<fieldset><legend>Prestazione ${serviceIndex+1} <button type="button" class="svc-del" data-action="del-svc" data-index="${i}" data-svc="${serviceIndex}" title="Rimuovi questa prestazione">× rimuovi</button></legend><label>Titolo della prestazione<input data-service-title="${serviceIndex}" data-index="${i}" value="${esc(service.title)}"></label><label>Descrizione</label><div class="rt" data-rt="cx-svc-${i}-${serviceIndex}"></div><textarea id="cx-svc-${i}-${serviceIndex}" class="rt-src" data-service-description="${serviceIndex}" data-index="${i}">${esc(service.description||'')}</textarea></fieldset>`).join('')}<button type="button" class="btn btn-secondary btn-sm" data-action="add-svc" data-index="${i}">+ Aggiungi prestazione</button></div></details>${editorRighe(item,i)}</article>`).join(''):'<p class="empty-items">Non hai ancora inserito voci. Configura una prestazione qui sopra e premi “Aggiungi voce al documento”.</p>';
+  $('documentItems').innerHTML=state.items.length?state.items.map((item,i)=>`<article class="document-item-card"><span class="item-index">${i+1}</span><div class="item-main"><b>${esc(item.title)}</b><small>${esc(item.moduleLabel)} · ${item.services.length} ${item.services.length===1?'prestazione':'prestazioni'}</small></div><label class="item-value-field"><span>Importo voce (€)</span><input type="number" step="0.01" data-item-total data-index="${i}" value="${Number(item.subtotal||0).toFixed(2)}"></label><div class="item-tools"><button type="button" data-action="up" data-index="${i}" title="Sposta su" ${i===0?'disabled':''}>↑</button><button type="button" data-action="down" data-index="${i}" title="Sposta giù" ${i===state.items.length-1?'disabled':''}>↓</button><button type="button" data-action="duplicate" data-index="${i}" title="Duplica">⧉</button><button class="remove-item" type="button" data-action="remove" data-index="${i}" title="Rimuovi">×</button></div>${editorVoce(item,i)}${editorRighe(item,i)}</article>`).join(''):'<p class="empty-items">Non hai ancora inserito voci. Configura una prestazione qui sopra e premi “Aggiungi voce al documento”.</p>';
   rtInit(); qa('#cx-documentItems .rt').forEach(box=>{ const ta=document.getElementById(box.dataset.rt), ed=box.querySelector('.rt-ed'); if(ed&&ta) ed.innerHTML=rich(ta.value); });
   qa('#cx-documentItems details.item-editor').forEach(d=>d.addEventListener('toggle',()=>{ const it=state.items[Number(d.dataset.index)]; if(it) it._aperta=d.open; }));
 }
@@ -6563,6 +6591,20 @@ function creaPdf(){
     font('bold',12.5,PDF_C.ink); const tl=doc.splitTextToSize(pdfSafe(`${i+1}. ${it.title}`),W);
     tl.forEach(l=>{ doc.text(l,ML,y+5); y+=6; }); // l'importo compare solo in "Totale voce"
     y+=1;
+    if(m.v2){ // niente ripetizioni: titoli uguali al titolo della voce non vengono ristampati
+      const nt=x=>plain(String(x||'')).trim().toLowerCase().replace(/\s+/g,' ');
+      const S=it.services.map(s=>({title:nt(s.title)===nt(it.title)?'':String(s.title||'').trim(),description:s.description})).filter(s=>s.title||plain(s.description||'').trim());
+      const head=String(it.servicesHeading||'').trim();
+      if(S.length>1&&head&&nt(head)!==nt(it.title)) sottotitolo(head);
+      S.forEach((s,k)=>{
+        spazio(14);
+        const x=S.length>1?ML+7:ML;
+        if(S.length>1){ font('normal',10,PDF_C.ink); doc.text(`${k+1}.`,ML+1,y+pt(10)*0.82); }
+        if(s.title) paragrafo([{t:s.title,b:true}],x,ML+W-x,10,{justify:false});
+        if(plain(s.description||'').trim()) ricco(s.description,x,ML+W-x,10);
+        y+=2;
+      });
+    } else {
     sottotitolo(it.servicesHeading||'Prestazioni comprese');
     it.services.forEach((s,k)=>{
       spazio(14); font('normal',10,PDF_C.ink); doc.text(`${k+1}.`,ML+1,y+pt(10)*0.82);
@@ -6572,6 +6614,7 @@ function creaPdf(){
       } else if(s.description&&plain(s.description).trim()) ricco(s.description,ML+7,W-7,10);
       y+=2;
     });
+    }
     y+=2;
     tabella(it.righe.map(r=>({l:r[0],v:eur(r[1])})),{l:`Totale voce ${i+1}`,v:eur(it.subtotal)});
   });
