@@ -937,7 +937,7 @@ body[data-page="documento"] .notif-container{bottom:96px}
     Impostazioni
   </div>
   <div class="sidebar-footer">
-    <p>Studio Tecnico Vitale · Gestionale<br><span class="versione" title="Data dell’ultimo aggiornamento del gestionale">Versione del 13/12/2026 ore 10:37<script>if(window.__STV_FONTE==="server")document.write(" · copia di riserva")</script></span></p>
+    <p>Studio Tecnico Vitale · Gestionale<br><span class="versione" title="Data dell’ultimo aggiornamento del gestionale">Versione del 13/12/2026 ore 11:30<script>if(window.__STV_FONTE==="server")document.write(" · copia di riserva")</script></span></p>
   </div>
 </nav>
 <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar(false)"></div>
@@ -5930,7 +5930,7 @@ function renderDocument(t){
   const termsMarkup=`<div class="doc-terms">${termBlock('Esclusioni',exclusions)}${termBlock('Modalità di pagamento',payment)}${termBlock('Conclusioni',conclusions)}${termBlock('Conferimento incarico e privacy',privacy)}${termBlock('Accettazione',acceptance)}${firma}</div>`;
   const items=state.items.map((item,i)=>`<article class="doc-item"><div class="doc-item-title"><div><h3>${i+1}. ${esc(item.title)}</h3><p class="doc-item-meta">${esc(item.moduleLabel)} · ${esc(item.context)}</p></div><strong>${EURO.format(item.subtotal)}</strong></div><div class="doc-section"><h3>${esc(item.servicesHeading||'Prestazioni comprese')}</h3><ol>${item.services.map(s=>`<li><b>${esc(s.title)}</b><br>${esc(s.description)}</li>`).join('')}</ol></div><div class="doc-section"><h3>Calcolo della voce</h3><table class="calc-table"><tbody>${item.rows.map(r=>`<tr><td>${esc(r[0])}</td><td>${EURO.format(r[1])}</td></tr>`).join('')}</tbody><tfoot><tr><td>Totale voce ${i+1}</td><td>${EURO.format(item.subtotal)}</td></tr></tfoot></table></div></article>`).join('');
   const exemptDescription=descrizioneSpese();
-  const bankMarkup=avv&&!(isSpec()&&$('nascondiBanca').checked)?`<section class="doc-bank"><h3>Dati bancari per il pagamento</h3><div class="doc-bank-grid"><p><b>Intestatario</b><span>${esc(intestatarioConto($('bankAccountHolder').value))} – C.F. ${esc(((DB.settings&&DB.settings.studio)||{}).cf||CF_STUDIO)}</span></p><p><b>Istituto bancario</b><span>${esc($('bankName').value.trim()||'—')}</span></p><p><b>IBAN</b><span>${esc($('bankIban').value.trim().toUpperCase()||'—')}</span></p><p><b>BIC / SWIFT</b><span>${esc($('bankBic').value.trim().toUpperCase()||'—')}</span></p></div></section>`:'';
+  const bankMarkup=avv&&!(isSpec()&&$('nascondiBanca').checked)?`<section class="doc-bank"><h3>Dati bancari per il pagamento</h3><div class="doc-bank-grid"><p><b>Intestatario</b><span>${esc(intestatarioConto($('bankAccountHolder').value))}</span></p><p><b>Codice fiscale</b><span>${esc(((DB.settings&&DB.settings.studio)||{}).cf||CF_STUDIO)}</span></p><p><b>Istituto bancario</b><span>${esc($('bankName').value.trim()||'—')}</span></p><p><b>IBAN</b><span>${esc($('bankIban').value.trim().toUpperCase()||'—')}</span></p><p><b>BIC / SWIFT</b><span>${esc($('bankBic').value.trim().toUpperCase()||'—')}</span></p></div></section>`:'';
   const summaryRows=`<tr><td>Compensi e spese delle prestazioni</td><td>${EURO.format(t.subtotal)}</td></tr>${t.sconto?`<tr class="sconto-row"><td>${esc(t.scontoLabel)}</td><td>− ${EURO.format(t.sconto)}</td></tr><tr><td>Imponibile</td><td>${EURO.format(t.imponibile)}</td></tr>`:''}${t.cassaOn?`<tr><td>Contributo integrativo Cassa (${NUM.format(val('pensionRate'))}%)</td><td>${EURO.format(t.pension)}</td></tr>`:''}${t.ivaOn?`<tr><td>IVA (${NUM.format(val('vatRate'))}%)</td><td>${EURO.format(t.vat)}</td></tr>`:''}${t.exempt>0&&!t.separate?`<tr class="exempt-row"><td>${esc(exemptDescription)} · non soggette a IVA ex art. 15, D.P.R. 633/1972</td><td>${EURO.format(t.exempt)}</td></tr>`:''}`;
   const ritRows=t.rit?`<tr class="rit-row"><td>Ritenuta d'acconto 20% (art. 25 D.P.R. 600/1973)</td><td>− ${EURO.format(t.rit)}</td></tr><tr class="netto-row"><td>Netto a pagare</td><td>${EURO.format(t.netto)}</td></tr>`:'';
   const numero=$('numero').value.trim();
@@ -6633,7 +6633,9 @@ function creaPdf(){
     });
     }
     y+=2;
-    tabella(it.righe.map(r=>({l:r[0],v:eur(r[1])})),{l:`Totale voce ${i+1}`,v:eur(it.subtotal)});
+    // un solo importo: una riga sola (niente "Compenso" e "Totale voce" con la stessa cifra)
+    if(m.v2&&it.righe.length<=1&&(!it.righe.length||Math.abs(it.righe[0][1]-it.subtotal)<0.005)) tabella([],{l:it.righe.length?it.righe[0][0]:`Totale voce ${i+1}`,v:eur(it.subtotal)});
+    else tabella(it.righe.map(r=>({l:r[0],v:eur(r[1])})),{l:`Totale voce ${i+1}`,v:eur(it.subtotal)});
   });
   if(!m.voci.length){ y+=6; testo('Aggiungi una o più voci per comporre il documento finale.',ML,W,10,{col:PDF_C.muted}); }
   // ── Riepilogo ──
@@ -6677,7 +6679,7 @@ function creaPdf(){
     doc.setFillColor(241,251,254); doc.setDrawColor(184,232,246); doc.roundedRect(ML,y,W,39,2.5,2.5,'FD');
     font('bold',10.5,PDF_C.azd); doc.text('DATI BANCARI PER IL PAGAMENTO',ML+5,y+7);
     const cell=(lab,val,cx,cy)=>{ font('bold',7,PDF_C.muted); doc.text(lab.toUpperCase(),cx,cy); font('normal',9.5,PDF_C.ink); doc.text(doc.splitTextToSize(pdfSafe(val||'—'),W/2-10)[0],cx,cy+4.5); };
-    cell('Intestatario',`${m.banca.holder} – C.F. ${m.banca.cf}`,ML+5,y+14); cell('Istituto bancario',m.banca.bank,ML+W/2+2,y+14);
+    cell('Intestatario',m.banca.holder,ML+5,y+14); cell('Istituto bancario',m.banca.bank,ML+W/2+2,y+14);
     cell('IBAN',m.banca.iban,ML+5,y+23); cell('BIC / SWIFT',m.banca.bic,ML+W/2+2,y+23);
     cell('Codice fiscale',m.banca.cf,ML+5,y+32); cell('Partita IVA',m.banca.piva,ML+W/2+2,y+32);
     y+=43;
