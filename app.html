@@ -829,6 +829,7 @@ body[data-page="documento"] .notif-container{bottom:96px}
 .doc-card.stato-annullato{border-left:4px solid #b0b8bc;opacity:.72}
 .doc-card.stato-annullato .doc-totale{text-decoration:line-through;color:var(--ink-soft)}
 .nota-annullo{font-size:11.5px;color:#9a4b3f;margin-top:3px}
+.tag-fase{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:9px;background:#fff3e0;color:#a5560a;font-size:10.5px;font-weight:600;vertical-align:middle}
 .btn-annulla{color:#9a4b3f!important}
 .att-sum{margin-top:6px;color:var(--ink-mid)}
 .att-box{margin-top:12px;border-top:1px solid var(--paper-border);padding-top:6px}
@@ -936,7 +937,7 @@ body[data-page="documento"] .notif-container{bottom:96px}
     Impostazioni
   </div>
   <div class="sidebar-footer">
-    <p>Studio Tecnico Vitale · Gestionale<br><span class="versione" title="Data dell’ultimo aggiornamento del gestionale">Versione del 13/12/2026 ore 09:53<script>if(window.__STV_FONTE==="server")document.write(" · copia di riserva")</script></span></p>
+    <p>Studio Tecnico Vitale · Gestionale<br><span class="versione" title="Data dell’ultimo aggiornamento del gestionale">Versione del 13/12/2026 ore 10:37<script>if(window.__STV_FONTE==="server")document.write(" · copia di riserva")</script></span></p>
   </div>
 </nav>
 <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar(false)"></div>
@@ -1915,6 +1916,15 @@ body[data-page="documento"] .notif-container{bottom:96px}
             <option value="Specifica delle competenze">Specifica delle competenze</option>
             <option value="Nota professionale">Nota professionale</option>
             <option value="Prospetto di calcolo">Prospetto di calcolo</option>
+          </select></div>
+          <div class="field" id="cx-faseWrap"><label>Acconto o saldo (compare nel titolo)</label><select id="cx-fase">
+            <option value="">— nessuna indicazione —</option>
+            <option value="Acconto">Acconto</option>
+            <option value="1° acconto">1° acconto</option>
+            <option value="2° acconto">2° acconto</option>
+            <option value="3° acconto">3° acconto</option>
+            <option value="4° acconto">4° acconto</option>
+            <option value="Saldo">Saldo</option>
           </select></div>
           <div class="field"><label>Numero</label><input id="cx-numero"></div>
           <div class="field"><label>Data del documento</label><input type="date" id="cx-data"></div>
@@ -3772,7 +3782,7 @@ function renderStoricoPrev(){
   el.innerHTML=filtered.map(p=>`
     <div class="doc-card stato-${p.stato||'bozza'}">
       <div class="doc-card-left">
-        <div class="num-doc">${p.numero||'—'}${p.formato==='calcolatore'?'<span class="tag-calc">'+(p.tipo_documento==='Specifica delle competenze'?'specifica':'calcolatore')+'</span>':''}</div>
+        <div class="num-doc">${p.numero||'—'}${p.formato==='calcolatore'?'<span class="tag-calc">'+(p.tipo_documento==='Specifica delle competenze'?'specifica':'calcolatore')+'</span>':''}${p.fase?'<span class="tag-fase">'+h(p.fase)+'</span>':''}</div>
         <div class="cliente-doc">${p.titolo_interno||p.oggetto||p.cliente_nome||'—'}</div>
         <div class="data-doc">${fmtDate(p.data_manuale||p.data)} · ${p.cliente_nome||'—'}${p.oggetto?' · '+p.oggetto:''}</div>${p.stato==='annullato'?`<div class="nota-annullo">Annullato il ${fmtDate(p.annullato_il)}${p.annullato_nota?' — '+h(p.annullato_nota):''}</div>`:''}
       </div>
@@ -4106,7 +4116,7 @@ function renderStoricoPar(){
     const badgeTxt=p.stato==='annullato'?'Annullata':p.stato==='pagato'?'Pagata':p.stato==='inviato'?'Inviata':'Bozza';
     return `<div class="doc-card stato-${p.stato==='annullato'?'annullato':p.stato==='pagato'?'pagato':p.stato==='inviato'?'inviato':'bozza'}">
       <div class="doc-card-left">
-        <div class="num-doc">${p.numero||'—'}${p.formato==='calcolatore'?'<span class="tag-calc">'+(p.tipo_documento==='Specifica delle competenze'?'specifica':'calcolatore')+'</span>':''}</div>
+        <div class="num-doc">${p.numero||'—'}${p.formato==='calcolatore'?'<span class="tag-calc">'+(p.tipo_documento==='Specifica delle competenze'?'specifica':'calcolatore')+'</span>':''}${p.fase?'<span class="tag-fase">'+h(p.fase)+'</span>':''}</div>
         <div class="cliente-doc">${p.titolo_interno||p.cliente_nome||'—'}</div>
         <div class="data-doc">${fmtDate(p.data)} · ${p.cliente_nome||'—'}</div>${p.stato==='annullato'?`<div class="nota-annullo">Annullata il ${fmtDate(p.annullato_il)}${p.annullato_nota?' — '+h(p.annullato_nota):''}</div>`:''}
       </div>
@@ -5606,7 +5616,7 @@ function syncDocumentMode(){
   ['cassaWrap','ivaWrap','ritenutaSpecWrap','bancaSpecWrap'].forEach(k=>$(k).classList.toggle('hidden',!spec));
   $('ritenutaWrap').classList.toggle('hidden',spec);
 
-  { const ab=document.getElementById('cx-accontiBox'); if(ab) ab.classList.toggle('hidden',!avv); }
+  { const ab=document.getElementById('cx-accontiBox'); if(ab) ab.classList.toggle('hidden',!avv); const fw=document.getElementById('cx-faseWrap'); if(fw) fw.classList.toggle('hidden',!avv); }
   const st=$('stato'), cur=st.value;
   const opts=avv?[['bozza','Bozza'],['inviato','Inviata'],['pagato','Pagata'],['annullato','Annullata']]:[['bozza','Bozza'],['inviato','Inviato'],['accettato','Accettato'],['annullato','Annullato']];
   st.innerHTML=opts.map(o=>`<option value="${o[0]}">${o[1]}</option>`).join('');
@@ -5920,13 +5930,13 @@ function renderDocument(t){
   const termsMarkup=`<div class="doc-terms">${termBlock('Esclusioni',exclusions)}${termBlock('Modalità di pagamento',payment)}${termBlock('Conclusioni',conclusions)}${termBlock('Conferimento incarico e privacy',privacy)}${termBlock('Accettazione',acceptance)}${firma}</div>`;
   const items=state.items.map((item,i)=>`<article class="doc-item"><div class="doc-item-title"><div><h3>${i+1}. ${esc(item.title)}</h3><p class="doc-item-meta">${esc(item.moduleLabel)} · ${esc(item.context)}</p></div><strong>${EURO.format(item.subtotal)}</strong></div><div class="doc-section"><h3>${esc(item.servicesHeading||'Prestazioni comprese')}</h3><ol>${item.services.map(s=>`<li><b>${esc(s.title)}</b><br>${esc(s.description)}</li>`).join('')}</ol></div><div class="doc-section"><h3>Calcolo della voce</h3><table class="calc-table"><tbody>${item.rows.map(r=>`<tr><td>${esc(r[0])}</td><td>${EURO.format(r[1])}</td></tr>`).join('')}</tbody><tfoot><tr><td>Totale voce ${i+1}</td><td>${EURO.format(item.subtotal)}</td></tr></tfoot></table></div></article>`).join('');
   const exemptDescription=descrizioneSpese();
-  const bankMarkup=avv&&!(isSpec()&&$('nascondiBanca').checked)?`<section class="doc-bank"><h3>Dati bancari per il pagamento</h3><div class="doc-bank-grid"><p><b>Intestatario</b><span>${esc($('bankAccountHolder').value.trim()||'—')}</span></p><p><b>Istituto bancario</b><span>${esc($('bankName').value.trim()||'—')}</span></p><p><b>IBAN</b><span>${esc($('bankIban').value.trim().toUpperCase()||'—')}</span></p><p><b>BIC / SWIFT</b><span>${esc($('bankBic').value.trim().toUpperCase()||'—')}</span></p></div></section>`:'';
+  const bankMarkup=avv&&!(isSpec()&&$('nascondiBanca').checked)?`<section class="doc-bank"><h3>Dati bancari per il pagamento</h3><div class="doc-bank-grid"><p><b>Intestatario</b><span>${esc(intestatarioConto($('bankAccountHolder').value))} – C.F. ${esc(((DB.settings&&DB.settings.studio)||{}).cf||CF_STUDIO)}</span></p><p><b>Istituto bancario</b><span>${esc($('bankName').value.trim()||'—')}</span></p><p><b>IBAN</b><span>${esc($('bankIban').value.trim().toUpperCase()||'—')}</span></p><p><b>BIC / SWIFT</b><span>${esc($('bankBic').value.trim().toUpperCase()||'—')}</span></p></div></section>`:'';
   const summaryRows=`<tr><td>Compensi e spese delle prestazioni</td><td>${EURO.format(t.subtotal)}</td></tr>${t.sconto?`<tr class="sconto-row"><td>${esc(t.scontoLabel)}</td><td>− ${EURO.format(t.sconto)}</td></tr><tr><td>Imponibile</td><td>${EURO.format(t.imponibile)}</td></tr>`:''}${t.cassaOn?`<tr><td>Contributo integrativo Cassa (${NUM.format(val('pensionRate'))}%)</td><td>${EURO.format(t.pension)}</td></tr>`:''}${t.ivaOn?`<tr><td>IVA (${NUM.format(val('vatRate'))}%)</td><td>${EURO.format(t.vat)}</td></tr>`:''}${t.exempt>0&&!t.separate?`<tr class="exempt-row"><td>${esc(exemptDescription)} · non soggette a IVA ex art. 15, D.P.R. 633/1972</td><td>${EURO.format(t.exempt)}</td></tr>`:''}`;
   const ritRows=t.rit?`<tr class="rit-row"><td>Ritenuta d'acconto 20% (art. 25 D.P.R. 600/1973)</td><td>− ${EURO.format(t.rit)}</td></tr><tr class="netto-row"><td>Netto a pagare</td><td>${EURO.format(t.netto)}</td></tr>`:'';
   const numero=$('numero').value.trim();
   const logo=studio.logo?`<img class="doc-logo" src="${studio.logo}" alt="${esc(studio.nome||'Studio Tecnico Vitale')}">`:`<div class="doc-brand-text">${esc(studio.nome||'Studio Tecnico Vitale')}</div>`;
   const footer=`<b>${esc(studio.nome||'Studio Tecnico Vitale')} ${esc(studio.titolare?'· '+studio.titolare:'geom. Federico')}</b> · ${esc(studio.indirizzo||'Via Don Enrico Girardi n° 4')} · ${esc(studio.comune||'37137 Verona (VR)')}<br>${[studio.tel?'Tel. '+studio.tel:'',studio.cell?'Cell. '+studio.cell:'',studio.email,studio.piva?'P.IVA '+studio.piva:''].filter(Boolean).map(esc).join(' · ')}<br><b>WWW.STUDIOTECNICOVITALE.IT</b>`;
-  $('documentPreview').innerHTML=`<div class="doc-brand">${logo}</div><div class="doc-recipient-row"><div><div class="doc-date">VERONA, ${fmtDataDoc($('data').value)}</div>${numero?`<div class="doc-numero">${docType===TIPO_AVVISO?'Avviso':docType===TIPO_SPEC?'Specifica':'Documento'} n. ${esc(numero)}</div>`:''}</div><div class="doc-client"><b>Committente:</b> ${esc(clientFirst)}${clientRest}${place?`<span class="doc-place">${esc(place)}</span>`:''}${taxLine?`<span class="doc-client-tax">${taxLine}</span>`:''}</div></div><div class="doc-header"><h2>${esc(docType)}</h2><p class="doc-project-title">${esc(title)}</p></div><section class="doc-assignment"><h3>Oggetto dell’incarico</h3>${headline?`<div class="assignment-headline rich">${headline}</div>`:''}${plain(assignmentIntro).trim()?`<div class="assignment-intro rich">${rich(assignmentIntro)}</div>`:''}</section>${items||'<div class="doc-empty">Aggiungi una o più voci per comporre il documento finale.</div>'}${state.items.length?`<div class="doc-section"><h3>${t.separate?'Riepilogo delle competenze':'Riepilogo economico complessivo'}</h3><table class="calc-table"><tbody>${summaryRows}</tbody>${t.separate?`<tfoot><tr><td>${etichettaCompetenze(isSpec(),t)}</td><td>${EURO.format(t.competenze)}</td></tr>${t.rit?`<tr class="rit-row"><td>Ritenuta d'acconto 20% (art. 25 D.P.R. 600/1973)</td><td>− ${EURO.format(t.rit)}</td></tr><tr><td>Netto competenze</td><td>${EURO.format(t.competenze-t.rit)}</td></tr>`:''}</tfoot></table></div><div class="doc-section"><h3>Riepilogo delle spese a carico del committente</h3><table class="calc-table spese-tab"><tbody>${speseDoc().map(r=>`<tr><td>${r.h||esc(r.l)}</td><td>${EURO.format(r.v)}</td></tr>`).join('')}</tbody><tfoot><tr><td>${ETICH_TOT_SPESE}</td><td>${EURO.format(t.exempt)}</td></tr></tfoot></table><div class="doc-totale-finale"><span>${etichettaFinale(isSpec(),t)}</span><span>${EURO.format(t.rit?t.netto:t.grand)}</span></div></div>`:`<tfoot><tr><td>${etichettaTotale(isSpec(),t)}</td><td>${EURO.format(t.grand)}</td></tr>${ritRows}</tfoot></table></div>`}`:''}${bankMarkup}${termsMarkup}<div class="doc-studio-footer">${footer}</div>`;
+  $('documentPreview').innerHTML=`<div class="doc-brand">${logo}</div><div class="doc-recipient-row"><div><div class="doc-date">VERONA, ${fmtDataDoc($('data').value)}</div>${numero?`<div class="doc-numero">${docType===TIPO_AVVISO?'Avviso':docType===TIPO_SPEC?'Specifica':'Documento'} n. ${esc(numero)}</div>`:''}</div><div class="doc-client"><b>Committente:</b> ${esc(clientFirst)}${clientRest}${place?`<span class="doc-place">${esc(place)}</span>`:''}${taxLine?`<span class="doc-client-tax">${taxLine}</span>`:''}</div></div><div class="doc-header"><h2>${esc(titoloDocumento(docType))}</h2><p class="doc-project-title">${esc(title)}</p></div><section class="doc-assignment"><h3>Oggetto dell’incarico</h3>${headline?`<div class="assignment-headline rich">${headline}</div>`:''}${plain(assignmentIntro).trim()?`<div class="assignment-intro rich">${rich(assignmentIntro)}</div>`:''}</section>${items||'<div class="doc-empty">Aggiungi una o più voci per comporre il documento finale.</div>'}${state.items.length?`<div class="doc-section"><h3>${t.separate?'Riepilogo delle competenze':'Riepilogo economico complessivo'}</h3><table class="calc-table"><tbody>${summaryRows}</tbody>${t.separate?`<tfoot><tr><td>${etichettaCompetenze(isSpec(),t)}</td><td>${EURO.format(t.competenze)}</td></tr>${t.rit?`<tr class="rit-row"><td>Ritenuta d'acconto 20% (art. 25 D.P.R. 600/1973)</td><td>− ${EURO.format(t.rit)}</td></tr><tr><td>Netto competenze</td><td>${EURO.format(t.competenze-t.rit)}</td></tr>`:''}</tfoot></table></div><div class="doc-section"><h3>Riepilogo delle spese a carico del committente</h3><table class="calc-table spese-tab"><tbody>${speseDoc().map(r=>`<tr><td>${r.h||esc(r.l)}</td><td>${EURO.format(r.v)}</td></tr>`).join('')}</tbody><tfoot><tr><td>${ETICH_TOT_SPESE}</td><td>${EURO.format(t.exempt)}</td></tr></tfoot></table><div class="doc-totale-finale"><span>${etichettaFinale(isSpec(),t)}</span><span>${EURO.format(t.rit?t.netto:t.grand)}</span></div></div>`:`<tfoot><tr><td>${etichettaTotale(isSpec(),t)}</td><td>${EURO.format(t.grand)}</td></tr>${ritRows}</tfoot></table></div>`}`:''}${bankMarkup}${termsMarkup}<div class="doc-studio-footer">${footer}</div>`;
   if(t.acconti>0){ // acconti già corrisposti e residuo
     const secs=[...$('documentPreview').querySelectorAll('.doc-section')].filter(x=>/Riepilogo/.test((x.querySelector('h3')||{}).textContent||'')); const last=secs[secs.length-1];
     const html=`<div class="doc-section"><h3>Acconti già corrisposti</h3><table class="calc-table"><tbody>${asArray(state.acconti).filter(r=>Number(r.imp)>0).map(r=>`<tr class="rit-row"><td>${esc(r.d||'Acconto')}</td><td>− ${EURO.format(Number(r.imp))}</td></tr>`).join('')}</tbody></table><div class="doc-totale-finale"><span>Residuo da corrispondere</span><span>${EURO.format(t.residuo)}</span></div></div>`;
@@ -5951,6 +5961,7 @@ function applicaCampi(data){
   state.extraSelected={}; Object.entries(s.extraSelected||{}).forEach(([k,v])=>state.extraSelected[k]=asArray(v));
   if(s.libera&&s.libera.rows) state.libera={rows:asArray(s.libera.rows)};
   if(s.spese!==undefined||data.speseV2) state.spese=asArray(s.spese).map(r=>({d:r.d||'',q:r.q??'',p:r.p??'',imp:Number(r.imp||0)})); else state.spese=undefined;
+  { const bh=document.getElementById('cx-bankAccountHolder'); if(bh) setTimeout(()=>{ bh.value=intestatarioConto(bh.value); },0); }
   state.layout=s.layout||undefined; state.quadro=s.quadro||undefined; state.acconti=s.acconti?asArray(s.acconti).map(r=>({d:r.d||'',imp:Number(r.imp||0)})):undefined; // impaginazione 2 solo per i documenti nuovi
   state.extraPrices=s.extraPrices||{}; state.extraExpenses=s.extraExpenses||{}; state.extraVariant={...state.extraVariant,...(s.extraVariant||{})};
   qa('#cx-buildServices input').forEach(x=>x.checked=asArray(data.buildSelected).includes(x.value));
@@ -5974,17 +5985,20 @@ function popolaCompila(){
   si.innerHTML='<option value="">— scegli incarico —</option>'+DB.incarichi.slice().sort((a,b)=>String(b.id).localeCompare(String(a.id),'it',{numeric:true})).map(i=>`<option value="${esc(i.id)}">${esc(i.id)} — ${esc(i.cliente||'')}${i.descr?' · '+esc(String(i.descr).slice(0,60)):''}</option>`).join('');
   sp.innerHTML='<option value="">— scegli preventivo —</option>'+DB.preventivi.slice().sort((a,b)=>String(b.data||'').localeCompare(String(a.data||''))||String(b.numero||'').localeCompare(String(a.numero||''),'it',{numeric:true})).map(p=>`<option value="${esc(p.id)}">${esc(p.numero||'')} — ${esc(p.cliente_nome||'')}${p.titolo_interno||p.oggetto?' · '+esc(String(p.titolo_interno||p.oggetto).slice(0,60)):''}</option>`).join('');
 }
+// Il conto è intestato alla persona (lavoratore autonomo): nome e codice fiscale, mai la denominazione dello studio
+const INTESTATARIO_CONTO='Federico Vitale';
+function intestatarioConto(v){ const t=String(v||'').trim(); return !t||/studio\s+tecnico/i.test(t)?INTESTATARIO_CONTO:t; }
 function datiStudioBanca(){
   const s=(DB.settings&&DB.settings.studio)||{};
   const iban=String(s.iban||'');
   const m=iban.match(/IT\s?\d{2}\s?[A-Z]\s?[\d\s]{10,}/i);
-  return {holder:s.titolare?`${s.nome||'Studio Tecnico Vitale'} – ${s.titolare}`:'Studio Tecnico Vitale geom. Federico', iban:m?m[0].replace(/\s+/g,' ').trim():iban, bank:(iban.match(/Banca[^-–]*/i)||[''])[0].trim()};
+  return {holder:INTESTATARIO_CONTO, iban:m?m[0].replace(/\s+/g,' ').trim():iban, bank:(iban.match(/Banca[^-–]*/i)||[''])[0].trim()};
 }
 
 function apriEditor(){ nav('documento'); tab('dati'); }
 function nuovo(tipo, preset){
   setup(); editingId=null; editingColl=null;
-  resetCampi(); state=freshState();
+  resetCampi(); state=freshState(); { const f=document.getElementById('cx-fase'); if(f) f.value=''; }
   const avviso=tipo==='parcella'||tipo==='specifica';
   $('documentType').value=tipo==='specifica'?TIPO_SPEC:avviso?TIPO_AVVISO:TIPO_PREV;
   Object.entries(TESTI_DEFAULT).forEach(([k,v])=>{$(k).value=v;});
@@ -6051,7 +6065,7 @@ function salva(stato){
     created_at:prec.created_at||new Date().toISOString(), updated_at:new Date().toISOString(),
     cx:raccogliCampi()
   });
-  if(avv){ Object.assign(rec,{totSpese:t.exempt, applica_ritenuta:t.rit>0, ritenuta:t.rit, netto_pagare:t.netto, applica_marca:false}); if(t.acconti>0){ rec.acconti_tot=t.acconti; rec.da_incassare=t.residuo; } else { delete rec.acconti_tot; delete rec.da_incassare; } }
+  if(avv){ Object.assign(rec,{totSpese:t.exempt, applica_ritenuta:t.rit>0, ritenuta:t.rit, netto_pagare:t.netto, applica_marca:false}); if(t.acconti>0){ rec.acconti_tot=t.acconti; rec.da_incassare=t.residuo; } else { delete rec.acconti_tot; delete rec.da_incassare; }  if(faseDoc()) rec.fase=faseDoc(); else delete rec.fase; }
   if(rec.stato==='accettato'&&!rec.accettato_il) rec.accettato_il=today();
   const pulito=JSON.parse(JSON.stringify(rec)); // Firebase non accetta valori "undefined"
   const idx=DB[coll].findIndex(p=>p.id===pulito.id);
@@ -6063,10 +6077,13 @@ function salva(stato){
   return pulito;
 }
 
+// "Avviso di parcella – Acconto" / "– Saldo": indicazione facoltativa nel titolo degli avvisi
+function faseDoc(){ const f=document.getElementById('cx-fase'); return isAvviso()&&f?String(f.value||'').trim():''; }
+function titoloDocumento(tipo){ const f=faseDoc(); return f?`${tipo} – ${f}`:tipo; }
 function nomeFileDoc(){
   const numero=$('numero').value.trim(), tipo=normalizeDocumentType($('documentType').value);
   const pref=tipo===TIPO_SPEC?'Specifica':tipo===TIPO_AVVISO?'Parcella':'Preventivo';
-  return `${pref}_${numero}_${$('titoloInterno').value.trim()||$('projectTitle').value.trim()||($('clientName').value.split('\n')[0]||'')}`.replace(/[\\/:*?"<>|]+/g,'_').replace(/\s+/g,'_').slice(0,90);
+  return `${pref}_${numero}${faseDoc()?'_'+faseDoc():''}_${$('titoloInterno').value.trim()||$('projectTitle').value.trim()||($('clientName').value.split('\n')[0]||'')}`.replace(/[\\/:*?"<>|]+/g,'_').replace(/\s+/g,'_').slice(0,90);
 }
 async function inviaEmail(){
   if(!state.items.length){ notify('Il documento non ha prestazioni','error'); return; }
@@ -6083,12 +6100,12 @@ async function inviaEmail(){
   const data=fmtDataDoc($('data').value);
   const testo=tipo===TIPO_PREV
     ?`Buongiorno,\n\ncon la presente si trasmette in allegato il preventivo n. ${numero} del ${data}${oggetto?` relativo a: ${oggetto}`:''}, per la Vostra valutazione.\n\nRestando a disposizione per ogni chiarimento, si porgono cordiali saluti.`
-    :`Buongiorno,\n\ncon la presente si trasmette in allegato ${nomeTipo} n. ${numero} del ${data}${oggetto?` relativ${tipo===TIPO_SPEC?'a':'o'} a: ${oggetto}`:''}.\n\nRestando a disposizione per ogni chiarimento, si porgono cordiali saluti.`;
+    :`Buongiorno,\n\ncon la presente si trasmette in allegato ${nomeTipo} n. ${numero} del ${data}${faseDoc()?` (${faseDoc().toLowerCase()})`:''}${oggetto?` relativ${tipo===TIPO_SPEC?'a':'o'} a: ${oggetto}`:''}.\n\nRestando a disposizione per ogni chiarimento, si porgono cordiali saluti.`;
   btn.disabled=true; const prima=btn.textContent; btn.textContent='Preparazione bozza…';
   try{
     const pdf=creaPdf().output('datauristring').split(',')[1];
     const nome=nomeFileDoc()+'.pdf';
-    const bozza=await creaBozzaEmail({to:to.replace(/\s*;\s*/g,', '),oggetto:`${titoloTipo} n. ${numero}${oggetto?' – '+oggetto:''}`,testo,pdfBase64:pdf,nomeFile:nome});
+    const bozza=await creaBozzaEmail({to:to.replace(/\s*;\s*/g,', '),oggetto:`${titoloTipo} n. ${numero}${faseDoc()?' ('+faseDoc().toLowerCase()+')':''}${oggetto?' – '+oggetto:''}`,testo,pdfBase64:pdf,nomeFile:nome});
     salva('inviato');
     if(confirm(`Bozza creata in Gmail con il PDF allegato (${nome}).\n\nAprire Gmail ora per controllarla e inviarla?`)){
       window.open(`https://mail.google.com/mail/?authuser=${encodeURIComponent(GMAIL_ACCOUNT)}#drafts?compose=${bozza.message&&bozza.message.id||''}`,'_blank');
@@ -6560,7 +6577,7 @@ function creaPdf(){
   if(m.taxLine){ font('normal',9,PDF_C.ink); doc.splitTextToSize(pdfSafe(m.taxLine),wr).forEach(l=>{ doc.text(l,xr,yr+4,{align:'right'}); yr+=4.6; }); }
   y=yr+8;
   // ── Titolo ──
-  font('bold',17,PDF_C.ink); doc.splitTextToSize(pdfSafe(m.tipo),W).forEach(l=>{ spazio(8); doc.text(l,ML,y+6); y+=7.5; });
+  font('bold',17,PDF_C.ink); doc.splitTextToSize(pdfSafe(m.titoloStampa||m.tipo),W).forEach(l=>{ spazio(8); doc.text(l,ML,y+6); y+=7.5; });
   if(m.oggetto){ y+=1; testo(m.oggetto,ML,W,11.5,{justify:true,col:[77,88,93]}); }
   y+=3; riga(PDF_C.line,0.3); y+=2;
   // ── Oggetto dell'incarico ──
@@ -6660,7 +6677,7 @@ function creaPdf(){
     doc.setFillColor(241,251,254); doc.setDrawColor(184,232,246); doc.roundedRect(ML,y,W,39,2.5,2.5,'FD');
     font('bold',10.5,PDF_C.azd); doc.text('DATI BANCARI PER IL PAGAMENTO',ML+5,y+7);
     const cell=(lab,val,cx,cy)=>{ font('bold',7,PDF_C.muted); doc.text(lab.toUpperCase(),cx,cy); font('normal',9.5,PDF_C.ink); doc.text(doc.splitTextToSize(pdfSafe(val||'—'),W/2-10)[0],cx,cy+4.5); };
-    cell('Intestatario',m.banca.holder,ML+5,y+14); cell('Istituto bancario',m.banca.bank,ML+W/2+2,y+14);
+    cell('Intestatario',`${m.banca.holder} – C.F. ${m.banca.cf}`,ML+5,y+14); cell('Istituto bancario',m.banca.bank,ML+W/2+2,y+14);
     cell('IBAN',m.banca.iban,ML+5,y+23); cell('BIC / SWIFT',m.banca.bic,ML+W/2+2,y+23);
     cell('Codice fiscale',m.banca.cf,ML+5,y+32); cell('Partita IVA',m.banca.piva,ML+W/2+2,y+32);
     y+=43;
@@ -6753,7 +6770,7 @@ function modelloDocumento(){
   const testi=[['Esclusioni','exclusionsText'],['Modalità di pagamento','paymentText'],['Conclusioni','conclusionsText'],['Conferimento incarico e privacy','privacyText'],['Accettazione','acceptanceText']].map(([h,id])=>[h,$(id).value]).filter(([h,v])=>plain(v).trim()).map(([h,v])=>[h,V2&&h==='Modalità di pagamento'&&!avv?importiRate(rich(v),t):rich(v)]);
   const nomeStudio=studio.nome||'Studio Tecnico Vitale';
   return {
-    logo:studio.logo||'', studioNome:nomeStudio, tipo, avv, spec:tipo===TIPO_SPEC, senzaBanca:tipo===TIPO_SPEC&&$('nascondiBanca').checked,
+    logo:studio.logo||'', studioNome:nomeStudio, tipo, titoloStampa:titoloDocumento(tipo), avv, spec:tipo===TIPO_SPEC, senzaBanca:tipo===TIPO_SPEC&&$('nascondiBanca').checked,
     luogoData:'VERONA, '+fmtDataDoc($('data').value),
     numeroLabel:numero?`${tipo===TIPO_AVVISO?'Avviso':tipo===TIPO_SPEC?'Specifica':tipo===TIPO_PREV?'Preventivo':'Documento'} n. ${numero}`:'',
     clienti, ubicazione:$('projectPlace').value.trim(),
@@ -6764,7 +6781,7 @@ function modelloDocumento(){
     v2:V2, quadro:!!state.quadro, acconti:avv?asArray(state.acconti).filter(r=>Number(r.imp)>0).map(r=>({d:String(r.d||'').trim(),imp:Number(r.imp)})):[], voci:unisciVociUguali(state.items.map(it=>({title:it.title,module:it.module,subtotal:Number(it.subtotal||0),servicesHeading:it.servicesHeading,services:asArray(it.services).map(s=>({title:s.title,description:V2?pulisciDescrizione(s.description||''):(s.description||'')})),righe:(V2?unisciAccessori(righeDocumento(it)):righeDocumento(it)).map(r=>it.module==='millesimi'?[etichettaMillesimi(r[0],r[1]),r[1]]:r)}))),
     t, cassaPerc:val('pensionRate'), ivaPerc:val('vatRate'),
     descSpese:descrizioneSpese(), spese:speseDoc(),
-    banca:{holder:$('bankAccountHolder').value.trim(),bank:$('bankName').value.trim(),iban:$('bankIban').value.trim().toUpperCase(),bic:$('bankBic').value.trim().toUpperCase(),cf:studio.cf||CF_STUDIO,piva:studio.piva||'02998310235'},
+    banca:{holder:intestatarioConto($('bankAccountHolder').value),bank:$('bankName').value.trim(),iban:$('bankIban').value.trim().toUpperCase(),bic:$('bankBic').value.trim().toUpperCase(),cf:studio.cf||CF_STUDIO,piva:studio.piva||'02998310235'},
     testi, firma:tipo===TIPO_PREV&&plain($('acceptanceText').value).trim().length>0,
     footer:[
       `${nomeStudio} · ${studio.titolare||'Geom. Federico Vitale'} · ${studio.indirizzo||'Via Don Enrico Girardi n° 4'} · ${studio.comune||'37137 Verona (VR)'}`,
