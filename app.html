@@ -954,7 +954,7 @@ body[data-page="documento"] .notif-container{bottom:96px}
     Impostazioni
   </div>
   <div class="sidebar-footer">
-    <p>Studio Tecnico Vitale · Gestionale<br><span class="versione" title="Data dell’ultimo aggiornamento del gestionale">Versione del 13/12/2026 ore 18:33<script>if(window.__STV_FONTE==="server")document.write(" · copia di riserva")</script></span></p>
+    <p>Studio Tecnico Vitale · Gestionale<br><span class="versione" title="Data dell’ultimo aggiornamento del gestionale">Versione del 13/12/2026 ore 19:02<script>if(window.__STV_FONTE==="server")document.write(" · copia di riserva")</script></span></p>
   </div>
 </nav>
 <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar(false)"></div>
@@ -3194,7 +3194,8 @@ function renderIncDetail(id){
           <div class="riga-totale"><span class="label">Incassato sugli avvisi</span><span class="val num" style="color:var(--green)">${fmt(incassatoAvvisiIncarico(inc))}</span></div>
           <div class="riga-totale" style="font-size:15px"><span class="label" style="font-weight:700;color:${daIncassareIncarico(inc)>0.005?'var(--amber)':'var(--green)'}">DA INCASSARE</span><span class="val num" style="font-weight:700;color:${daIncassareIncarico(inc)>0.005?'var(--amber)':'var(--green)'}">${fmt(daIncassareIncarico(inc))}</span></div>
           <div style="font-size:11px;color:var(--ink-soft);margin-top:2px">Somma dei residui degli avvisi non ancora pagati (importi effettivi, IVA compresa e al netto della ritenuta).</div>`:`<div class="riga-totale"><span class="label" style="color:${saldo>0?'var(--amber)':'var(--green)'}">Ancora da fatturare</span><span class="val num" style="color:${saldo>0?'var(--amber)':'var(--green)'}">${fmt(Math.max(saldo,0))}</span></div>
-          <div style="font-size:11px;color:var(--ink-soft);margin-top:2px">Nessun avviso di parcella emesso nel gestionale per questo incarico.</div>${saldo>0.005?`<button class="btn btn-secondary btn-sm" style="margin-top:10px;width:100%" onclick="segnaIncassatoEsterno('${inc.id}')">✓ Avviso fatto fuori dal gestionale: segna incassato</button>`:''}`}
+          <div style="font-size:11px;color:var(--ink-soft);margin-top:2px">Nessun avviso di parcella emesso nel gestionale per questo incarico.</div>`}
+          <button class="btn btn-secondary btn-sm" style="margin-top:10px;width:100%" onclick="segnaIncassatoEsterno('${inc.id}')">✓ Avviso fatto fuori dal gestionale: registra incasso</button>
           <div style="margin-top:8px">${badgePagamento(inc)}</div>
           <div style="margin-top:14px">
             <div style="background:var(--paper-border);border-radius:99px;height:6px;overflow:hidden">
@@ -7621,9 +7622,11 @@ function cellaDaIncassare(i){
     return d>0.005?`<span style="color:var(--amber);font-weight:600">${fmt(d)}</span><div class="inc-sub">da ${av.filter(p=>p.stato!=='pagato').length} avvis${av.filter(p=>p.stato!=='pagato').length===1?'o':'i'} emess${av.filter(p=>p.stato!=='pagato').length===1?'o':'i'}</div>`
       :`<span style="color:var(--green);font-weight:600">${fmt(0)}</span><div class="inc-sub">avvisi tutti incassati</div>`; }
   const base=getImportoBase(i), s=getSaldo(i);
-  if(!base) return '<span class="text-sm">—</span>';
+  const btnEst=STATI_CHIUSI.includes(i.stato)&&!(getPagato(i)>0)?`<button class="btn btn-secondary btn-xs" style="margin-top:4px" onclick="event.stopPropagation();segnaIncassatoEsterno('${h(i.id)}')" title="Avviso emesso con un altro programma e già incassato">✓ Incassato (avviso esterno)</button>`:'';
+  if(!base&&getPagato(i)>0) return `<span style="color:var(--green);font-weight:600">${fmt(getPagato(i))}</span><div class="inc-sub">incassato · avviso fuori dal gestionale</div>`;
+  if(!base) return `<span class="text-sm">—</span>${btnEst?'<div class="inc-sub">nessun avviso nel gestionale</div>'+btnEst:''}`;
   if(s<=0.005&&getPagato(i)>0) return `<span style="color:var(--green);font-weight:600">incassato</span><div class="inc-sub">avviso fuori dal gestionale</div>`;
-  return `<span style="color:var(--ink-soft)">—</span><div class="inc-sub">nessun avviso nel gestionale${s>0.005?' · da fatturare '+fmt(s):''}</div>${STATI_CHIUSI.includes(i.stato)&&s>0.005?`<button class="btn btn-secondary btn-xs" style="margin-top:4px" onclick="event.stopPropagation();segnaIncassatoEsterno('${h(i.id)}')" title="Avviso emesso con un altro programma e già incassato">✓ Incassato (avviso esterno)</button>`:''}`;
+  return `<span style="color:var(--ink-soft)">—</span><div class="inc-sub">nessun avviso nel gestionale${s>0.005?' · da fatturare '+fmt(s):''}</div>${STATI_CHIUSI.includes(i.stato)&&s>0.005?btnEst||`<button class="btn btn-secondary btn-xs" style="margin-top:4px" onclick="event.stopPropagation();segnaIncassatoEsterno('${h(i.id)}')">✓ Incassato (avviso esterno)</button>`:''}`;
 }
 
 // ═══ Avvisi di acconto probabilmente già incassati ═══
@@ -7643,8 +7646,12 @@ function notaForsePagato(p){ const s=forseGiaPagato(p); return s?`<div class="av
 function incaricoEsternoDaChiudere(i){ return !avvisiIncarico(i).length&&getImportoBase(i)>0&&getSaldo(i)>0.005; }
 function segnaIncassatoEsterno(id){
   const inc=(DB.incarichi||[]).find(i=>i.id===id); if(!inc) return;
-  const imp=Math.round(getSaldo(inc)*100)/100; if(!(imp>0)) return;
-  const data=prompt(`Incarico ${inc.id} – ${inc.cliente||''}\n\nRegistro l'incasso di ${fmt(imp)} per un avviso di parcella emesso fuori dal gestionale.\nL'importo è modificabile nella scheda dell'incarico (Registra pagamento).\n\nData dell'incasso (gg/mm/aaaa):`, new Date().toLocaleDateString('it-IT'));
+  const prop=Math.round(Math.max(getSaldo(inc),0)*100)/100||getImportoBase(inc)||0;
+  const v=prompt(`Incarico ${inc.id} – ${inc.cliente||''}\n\nAvviso di parcella fatto fuori dal gestionale.\nImporto incassato (€):`, prop?prop.toFixed(2).replace('.',','):'');
+  if(v===null) return;
+  const imp=Math.round(parseFloat(String(v).replace(/\./g,'').replace(',','.'))*100)/100;
+  if(!(imp>0)){ notify('Importo non valido','error'); return; }
+  const data=prompt(`Data dell'incasso di ${fmt(imp)} (gg/mm/aaaa):`, new Date().toLocaleDateString('it-IT'));
   if(data===null) return;
   const m=String(data).trim().match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);
   const iso=m?`${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`:today();
