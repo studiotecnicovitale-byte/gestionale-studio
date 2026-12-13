@@ -145,6 +145,7 @@ tbody tr:hover td{background:#faf9f7}
 .doc-card-left .data-doc{font-size:12px;color:var(--ink-soft);margin-top:1px}
 .doc-card-right{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
 .doc-totale{font-family:'DM Mono',monospace;font-size:16px;font-weight:500}
+.doc-sub{font-size:11px;color:var(--ink-soft);margin-top:2px;text-align:right}
 .doc-actions{display:flex;gap:6px}
 
 /* ── BADGE ── */
@@ -952,7 +953,7 @@ body[data-page="documento"] .notif-container{bottom:96px}
     Impostazioni
   </div>
   <div class="sidebar-footer">
-    <p>Studio Tecnico Vitale · Gestionale<br><span class="versione" title="Data dell’ultimo aggiornamento del gestionale">Versione del 13/12/2026 ore 14:18<script>if(window.__STV_FONTE==="server")document.write(" · copia di riserva")</script></span></p>
+    <p>Studio Tecnico Vitale · Gestionale<br><span class="versione" title="Data dell’ultimo aggiornamento del gestionale">Versione del 13/12/2026 ore 17:55<script>if(window.__STV_FONTE==="server")document.write(" · copia di riserva")</script></span></p>
   </div>
 </nav>
 <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar(false)"></div>
@@ -4141,8 +4142,11 @@ function renderStoricoPar(){
         <div class="data-doc">${fmtDate(p.data)} · ${p.cliente_nome||'—'}</div>${p.stato==='annullato'?`<div class="nota-annullo">Annullata il ${fmtDate(p.annullato_il)}${p.annullato_nota?' — '+h(p.annullato_nota):''}</div>`:''}${p.stato!=='annullato'&&pagamentiParcella(p).length?`<div class="pag-info">Incassato ${fmt(incassatoParcella(p))}${p.stato!=='pagato'?' · residuo '+fmt(importoParcella(p)):''}</div>`:''}
       </div>
       <div class="doc-card-right">
-        <div class="doc-totale num">${fmt(p.totale)}</div>
-        ${p.applica_ritenuta?`<div style="font-size:11px;color:var(--green)">Netto: ${fmt(p.netto_pagare)}</div>`:''}
+        ${(()=>{ // importo principale = quanto resta da incassare; il totale del documento sotto, in piccolo
+          const tot=Number(p.totale)||0, res=importoParcella(p), aperta=p.stato!=='pagato'&&p.stato!=='annullato';
+          if(aperta&&Math.abs(res-tot)>0.005) return `<div class="doc-totale num" style="color:var(--amber)" title="Importo ancora da incassare">${fmt(res)}</div><div class="doc-sub">da incassare · totale documento ${fmt(tot)}${p.acconti_tot>0?' · acconti '+fmt(p.acconti_tot):''}${incassatoParcella(p)>0?' · incassati '+fmt(incassatoParcella(p)):''}${p.applica_ritenuta?' · ritenuta '+fmt(p.ritenuta||0):''}</div>`;
+          return `<div class="doc-totale num">${fmt(tot)}</div>${p.applica_ritenuta?`<div style="font-size:11px;color:var(--green)">Netto: ${fmt(p.netto_pagare)}</div>`:''}`;
+        })()}
         <span class="badge ${badgeCls}">${badgeTxt}</span>
         <div class="doc-actions">
           ${(p.stato||'bozza')==='bozza'?`<button class="btn btn-primary btn-xs" onclick="segnaParcellaInviata('${p.id}')" title="Segna come inviata">✈ Inviata</button>`:''}
