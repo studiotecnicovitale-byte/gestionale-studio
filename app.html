@@ -841,6 +841,9 @@ body[data-page="documento"] .notif-container{bottom:96px}
 .pag-new-t{font-weight:600;font-size:13.5px;margin-bottom:8px}
 .pag-info{font-size:11.5px;color:#166534;margin-top:3px}
 @media(max-width:600px){.pag-riep{grid-template-columns:1fr}.pag-r{grid-template-columns:72px 1fr auto 30px}}
+.inc-senza{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:12px;padding:12px 14px;border:1px dashed #f0c48a;background:#fffaf2;border-radius:10px;font-size:13px}
+@media(max-width:600px){.inc-senza{flex-direction:column;align-items:stretch}}
+.inc-sub{font-size:10.5px;color:var(--ink-soft);margin-top:2px;font-weight:400}
 .tag-fase{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:9px;background:#fff3e0;color:#a5560a;font-size:10.5px;font-weight:600;vertical-align:middle}
 .btn-annulla{color:#9a4b3f!important}
 .att-sum{margin-top:6px;color:var(--ink-mid)}
@@ -949,7 +952,7 @@ body[data-page="documento"] .notif-container{bottom:96px}
     Impostazioni
   </div>
   <div class="sidebar-footer">
-    <p>Studio Tecnico Vitale · Gestionale<br><span class="versione" title="Data dell’ultimo aggiornamento del gestionale">Versione del 13/12/2026 ore 12:26<script>if(window.__STV_FONTE==="server")document.write(" · copia di riserva")</script></span></p>
+    <p>Studio Tecnico Vitale · Gestionale<br><span class="versione" title="Data dell’ultimo aggiornamento del gestionale">Versione del 13/12/2026 ore 14:18<script>if(window.__STV_FONTE==="server")document.write(" · copia di riserva")</script></span></p>
   </div>
 </nav>
 <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar(false)"></div>
@@ -1095,7 +1098,7 @@ body[data-page="documento"] .notif-container{bottom:96px}
         <th class="sortable" data-k="stato" onclick="setIncSort('stato')">Stato</th>
         <th class="sortable" data-k="scadenza" onclick="setIncSort('scadenza')">Scadenza</th>
         <th class="sortable h-md" data-k="importo" onclick="setIncSort('importo')" style="text-align:right">Importo</th>
-        <th class="sortable" data-k="saldo" onclick="setIncSort('saldo')" style="text-align:right">Saldo</th>
+        <th class="sortable" data-k="saldo" onclick="setIncSort('saldo')" style="text-align:right" title="Importi ancora da incassare sugli avvisi di parcella emessi">Da incassare</th>
         <th></th>
       </tr></thead>
       <tbody id="inc-tbody"></tbody></table>
@@ -3161,7 +3164,7 @@ function renderIncDetail(id){
   document.getElementById('det-del-btn').onclick=()=>confirmDel(id,'incarico');
   const pagato=getPagato(inc);const saldo=getSaldo(inc);const base=getImportoBase(inc);
   const prevs=DB.preventivi.filter(p=>p.incarico_id===id||(inc.preventivo_id&&p.id===inc.preventivo_id));
-  const pars=DB.parcelle.filter(p=>p.incarico_id===id);
+  const pars=avvisiIncarico(inc).concat(DB.parcelle.filter(p=>p.incarico_id===id&&p.stato==='annullato'));
   document.getElementById('det-body').innerHTML=`
     <div style="display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-bottom:16px">
       <div class="card">
@@ -3185,7 +3188,11 @@ function renderIncDetail(id){
           <div class="riga-totale"><span class="label">Importo a consuntivo</span><span class="val num">${inc.importo_consuntivo?fmt(inc.importo_consuntivo):'—'}</span></div>
           <div class="riga-totale"><span class="label">Importo di riferimento</span><span class="val num">${fmt(base)}</span></div>
           <div class="riga-totale"><span class="label">Acconti / incassi ricevuti</span><span class="val num" style="color:var(--green)">${fmt(pagato)}</span></div>
-          <div class="riga-totale"><span class="label" style="color:${saldo>0?'var(--amber)':'var(--green)'}">Saldo residuo</span><span class="val num" style="color:${saldo>0?'var(--amber)':'var(--green)'}">${fmt(Math.max(saldo,0))}</span></div>
+          ${avvisiIncarico(inc).length?`<div class="riga-totale" style="margin-top:10px;border-top:1px solid var(--paper-border);padding-top:10px"><span class="label">Avvisi di parcella emessi (${avvisiIncarico(inc).length})</span><span class="val num">${fmt(fatturatoIncarico(inc))}</span></div>
+          <div class="riga-totale"><span class="label">Incassato sugli avvisi</span><span class="val num" style="color:var(--green)">${fmt(incassatoAvvisiIncarico(inc))}</span></div>
+          <div class="riga-totale" style="font-size:15px"><span class="label" style="font-weight:700;color:${daIncassareIncarico(inc)>0.005?'var(--amber)':'var(--green)'}">DA INCASSARE</span><span class="val num" style="font-weight:700;color:${daIncassareIncarico(inc)>0.005?'var(--amber)':'var(--green)'}">${fmt(daIncassareIncarico(inc))}</span></div>
+          <div style="font-size:11px;color:var(--ink-soft);margin-top:2px">Somma dei residui degli avvisi non ancora pagati (importi effettivi, IVA compresa e al netto della ritenuta).</div>`:`<div class="riga-totale"><span class="label" style="color:${saldo>0?'var(--amber)':'var(--green)'}">Ancora da fatturare</span><span class="val num" style="color:${saldo>0?'var(--amber)':'var(--green)'}">${fmt(Math.max(saldo,0))}</span></div>
+          <div style="font-size:11px;color:var(--ink-soft);margin-top:2px">Nessun avviso di parcella emesso per questo incarico.</div>`}
           <div style="margin-top:8px">${badgePagamento(inc)}</div>
           <div style="margin-top:14px">
             <div style="background:var(--paper-border);border-radius:99px;height:6px;overflow:hidden">
@@ -3218,7 +3225,7 @@ function renderIncDetail(id){
         </div>`).join('')}</div>`:''}
       ${pars.length?`<div class="card"><div class="card-title">Parcelle collegate</div>
         ${pars.map(p=>`<div class="doc-card" onclick="openParForm('${p.id}')">
-          <div class="doc-card-left"><div class="num-doc">${p.numero}</div><div class="cliente-doc">${p.cliente_nome||'—'}</div><div class="data-doc">${fmtDate(p.data)}</div></div>
+          <div class="doc-card-left"><div class="num-doc">${p.numero}</div><div class="cliente-doc">${p.cliente_nome||'—'}</div><div class="data-doc">${fmtDate(p.data)}${p.stato==='annullato'?' · annullato':''}${!p.incarico_id?' · <span title="Avviso dello stesso cliente non collegato a un incarico">collegato per cliente</span>':''}</div>${p.stato!=='pagato'&&p.stato!=='annullato'?`<div class="pag-info" style="color:var(--amber)">da incassare ${fmt(importoParcella(p))}</div>`:p.stato==='pagato'?'<div class="pag-info">pagato</div>':''}</div>
           <div class="doc-card-right"><div class="doc-totale">${fmt(p.totale)}</div><button class="btn btn-secondary btn-xs" onclick="event.stopPropagation();stampaPar('${p.id}')">🖨 PDF</button></div>
         </div>`).join('')}</div>`:''}
     </div>`:''}
@@ -5311,7 +5318,7 @@ const INC_FILTRI=[
   ['tutti','Tutti',()=>true],
   ['aperti','Aperti',i=>isAperto(i)],
   ['scadenze','Scadenze',i=>{const d=daysTo(i.scadenza);return conScadenza(i)&&d!==null&&d<=14;}],
-  ['saldo','Da incassare',i=>getImportoBase(i)>0&&getSaldo(i)>0.005],
+  ['saldo','Da incassare',i=>daIncassareIncarico(i)>0.005],
   ['chiusi','Completati',i=>!isAperto(i)]
 ];
 function setIncFiltro(f){incFiltro=f;renderIncarichi();}
@@ -5338,7 +5345,7 @@ function renderIncarichi(){
   if(chips) chips.innerHTML=INC_FILTRI.map(([k,l,fn])=>`<button class="chip ${incFiltro===k?'active':''}" onclick="setIncFiltro('${k}')">${l}<span class="n">${base.filter(fn).length}</span></button>`).join('');
   const fn=(INC_FILTRI.find(f=>f[0]===incFiltro)||INC_FILTRI[0])[2];
   const filtered=base.filter(fn);
-  const val={codice:i=>i.id||'',cliente:i=>(i.cliente||'').toLowerCase(),scadenza:i=>i.scadenza||'9999',importo:i=>getImportoBase(i),saldo:i=>getImportoBase(i)?getSaldo(i):-1,stato:i=>i.stato||'',created:i=>i.created_at||''};
+  const val={codice:i=>i.id||'',cliente:i=>(i.cliente||'').toLowerCase(),scadenza:i=>i.scadenza||'9999',importo:i=>getImportoBase(i),saldo:i=>avvisiIncarico(i).length?daIncassareIncarico(i):-1,stato:i=>i.stato||'',created:i=>i.created_at||''};
   const g=val[incSort.k]||val.created;
   filtered.sort((a,b)=>{const x=g(a),y=g(b);const r=typeof x==='number'?x-y:String(x).localeCompare(String(y),'it',{numeric:true});return incSort.dir==='asc'?r:-r;});
   document.querySelectorAll('#pg-incarichi th.sortable').forEach(th=>{th.dataset.dir=th.dataset.k===incSort.k?incSort.dir:'';});
@@ -5364,10 +5371,18 @@ function renderIncarichi(){
         </select></td>
       <td data-l="Scadenza"><span style="${scadStyle}">${fmtDateShort(i.scadenza)||'—'}</span></td>
       <td class="c-money h-md" data-l="Importo">${base?fmt(base):'—'}</td>
-      <td class="c-money" data-l="Saldo">${base?`<span style="color:${saldo>0.005?'var(--amber)':'var(--green)'}">${fmt(Math.max(saldo,0))}</span><div style="margin-top:2px">${badgePagamento(i)}</div>`:'<span class="text-sm">—</span>'}</td>
+      <td class="c-money" data-l="Da incassare">${cellaDaIncassare(i)}</td>
       <td class="c-act"><button class="btn btn-ghost btn-xs" onclick="openIncForm('${h(i.id)}')" title="Modifica">✏</button><button class="btn btn-ghost btn-xs" style="color:var(--red)" onclick="confirmDel('${h(i.id)}','incarico')" title="Elimina">🗑</button></td>
     </tr>`;
   }).join('');
+  // avvisi aperti di clienti che non hanno un incarico nel gestionale: si vedono comunque qui sotto
+  try{
+    const m=mappaAvvisiIncarichi(), dentro=new Set([...m.values()].flat().map(p=>p.id));
+    const fuori=(DB.parcelle||[]).filter(p=>p.stato!=='pagato'&&p.stato!=='annullato'&&!dentro.has(p.id)&&importoParcella(p)>0.005);
+    let box=document.getElementById('inc-senza');
+    if(!box){ box=document.createElement('div'); box.id='inc-senza'; const tb=tbody.closest('table'); (tb.parentNode.classList.contains('table-wrap')?tb.parentNode:tb).after(box); }
+    box.innerHTML=fuori.length?`<div class="inc-senza"><div><b>Altri avvisi da incassare senza incarico nel gestionale:</b> ${fuori.length} avvis${fuori.length===1?'o':'i'} · <b style="color:var(--amber)">${fmt(fuori.reduce((s,p)=>s+importoParcella(p),0))}</b><div class="inc-sub">${fuori.slice(0,6).map(p=>h(p.numero||'')+' '+h(String(p.cliente_nome||((p.cx&&p.cx.fields&&p.cx.fields.clientName)||'')).split('\n')[0]).slice(0,40)).join(' · ')}${fuori.length>6?' …':''}</div></div><button class="btn btn-secondary btn-sm" onclick="nav('incassi')">Vedi in Incassi →</button></div>`:'';
+  }catch(e){ console.warn(e); }
 }
 
 // ── Stato sincronizzazione nella barra superiore ──
@@ -7354,9 +7369,9 @@ function renderClienti(){
     const riepilogo=tot?[a.inc.length?`<b>${a.inc.length}</b> ${a.inc.length===1?'incarico':'incarichi'}`:'',a.prev.length?`<b>${a.prev.length}</b> ${a.prev.length===1?'preventivo':'preventivi'}`:'',a.par.length?`<b>${a.par.length}</b> ${a.par.length===1?'parcella':'parcelle'}`:'',a.daIncassare>0?`<span style="color:var(--amber)">da incassare <b>${fmt(a.daIncassare)}</b></span>`:'',a.ultima?`ultima attività ${d(a.ultima)}`:''].filter(Boolean).join(' · '):'<span style="color:var(--ink-soft)">Nessuna attività nel gestionale</span>';
     const riga=(onclick,sx,titolo,dx)=>`<div class="att-row" onclick="${onclick}"><span class="att-sx">${sx}</span><span class="att-tit">${titolo}</span><span class="att-dx">${dx}</span></div>`;
     const dettaglio=aperto&&tot?`<div class="att-box">
-      ${a.inc.length?`<div class="att-h">Incarichi</div>${a.inc.map(i=>riga(`openIncDetail('${h(i.id)}')`,`${h(i.id)} · ${d(i.data_inc)}`,h(i.descr||i.tipo||''),`${badgeStato(i.stato,true)} <span class="num">${fmt(getImportoBase(i))}</span>`)).join('')}`:''}
+      ${a.inc.length?`<div class="att-h">Incarichi</div>${a.inc.map(i=>riga(`openIncDetail('${h(i.id)}')`,`${h(i.id)} · ${d(i.data_inc)}`,h(i.descr||i.tipo||''),`${badgeStato(i.stato,true)} ${avvisiIncarico(i).length?(daIncassareIncarico(i)>0.005?`<span class="num" style="color:var(--amber)" title="Da incassare sugli avvisi emessi">da incassare ${fmt(daIncassareIncarico(i))}</span>`:'<span class="num" style="color:var(--green)">incassato</span>'):`<span class="num" style="color:var(--ink-soft)" title="Importo dell'incarico: nessun avviso emesso">importo ${fmt(getImportoBase(i))}</span>`}`)).join('')}`:''}
       ${a.prev.length?`<div class="att-h">Preventivi</div>${a.prev.map(p=>riga(`openPrevForm('${h(p.id)}')`,`${h(p.numero||'')} · ${d(p.data)}`,h(p.titolo_interno||p.oggetto||''),`${statoPrev(p.stato)} <span class="num">${fmt(p.totale)}</span>`)).join('')}`:''}
-      ${a.par.length?`<div class="att-h">Parcelle</div>${a.par.map(p=>riga(`openParForm('${h(p.id)}')`,`${h(p.numero||'')} · ${d(p.data)}`,h(p.titolo_interno||p.oggetto||p.tipo_documento||''),`${statoPar(p.stato)} <span class="num">${fmt(importoParcella(p))}</span>`)).join('')}`:''}
+      ${a.par.length?`<div class="att-h">Parcelle</div>${a.par.map(p=>riga(`openParForm('${h(p.id)}')`,`${h(p.numero||'')} · ${d(p.data)}`,h(p.titolo_interno||p.oggetto||p.tipo_documento||''),`${statoPar(p.stato)} <span class="num">${p.stato==='pagato'||p.stato==='annullato'?fmt(dovutoParcella(p)):pagamentiParcella(p).length?`totale ${fmt(dovutoParcella(p))} · <b style="color:var(--amber)">residuo ${fmt(importoParcella(p))}</b>`:`<b style="color:var(--amber)">${fmt(dovutoParcella(p))}</b>`}</span>`)).join('')}`:''}
     </div>`:'';
     return `<div class="cliente-card" style="flex-direction:column;align-items:stretch">
       <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start">
@@ -7557,6 +7572,53 @@ segnaParcellaPagata=function(id){
   }
   if(_segnaPagataBase) _segnaPagataBase(id);
 };
+
+// ═══ Incarichi: i soldi reali da incassare sono i residui degli avvisi emessi ═══
+// Avvisi di un incarico: quelli collegati con il campo "Incarico" + quelli dello stesso cliente non collegati a nessun incarico.
+// Un avviso non collegato va all'incarico del suo cliente; se il cliente ha più incarichi, a quello con il testo più simile
+// (titolo/oggetto), altrimenti al più recente iniziato prima della data dell'avviso.
+let _mappaAvvisi=null, _mappaFirma='', _mappaT=0;
+function _parole(t){ return new Set(plainTxt(t).toLowerCase().replace(/[^a-zà-ù0-9 ]/g,' ').split(/\s+/).filter(w=>w.length>3&&!/^(della|delle|dello|degli|nella|nelle|sulla|lavori|condominio|incarico|prestazioni|verona|presso|relativ\w*|tecnic\w*)$/.test(w))); }
+function plainTxt(t){ return String(t||'').replace(/<[^>]+>/g,' '); }
+function mappaAvvisiIncarichi(){
+  const firma=(DB.parcelle||[]).length+'|'+(DB.incarichi||[]).length+'|'+(DB.parcelle||[]).map(p=>(p.incarico_id||'')+p.stato).join('').length;
+  if(_mappaAvvisi&&firma===_mappaFirma&&Date.now()-_mappaT<3000) return _mappaAvvisi;
+  const m=new Map(), push=(id,p)=>{ if(!m.has(id)) m.set(id,[]); m.get(id).push(p); };
+  const incIds=new Set((DB.incarichi||[]).map(i=>i.id));
+  let idx=null; try{ idx=indiceAttivita(); }catch(e){}
+  (DB.parcelle||[]).forEach(p=>{
+    if(p.stato==='annullato') return;
+    if(p.incarico_id&&incIds.has(p.incarico_id)){ push(p.incarico_id,p); return; }
+    if(!idx) return;
+    const f=(p.cx&&p.cx.fields)||{};
+    const keys=_chiaviDoc(f.clientName||[p.cliente_nome,p.cliente_nome2].filter(Boolean).join('\n'),f.clientVat||f.clientTaxCode||p.cliente_cf);
+    const cand=[...new Map(keys.flatMap(k=>(idx.get(k)||[]).filter(x=>x.tipo==='inc').map(x=>[x.doc.id,x.doc]))).values()];
+    if(!cand.length) return;
+    let best=cand[0];
+    if(cand.length>1){
+      const pw=_parole([p.titolo_interno,p.oggetto,f.projectTitle].join(' '));
+      const sc=cand.map(i=>{ const iw=_parole([i.descr,i.tipo,(i.tipi||[]).join(' '),i.ind_cant].join(' ')); let n=0; pw.forEach(w=>{ if(iw.has(w)) n++; }); return {i,n}; }).sort((a,b)=>b.n-a.n);
+      if(sc[0].n>=1&&(sc.length<2||sc[0].n>sc[1].n)) best=sc[0].i;
+      else { const dp=String(p.data||''); const prima=cand.filter(i=>String(i.data_inc||'')<=dp).sort((a,b)=>String(b.data_inc||'').localeCompare(String(a.data_inc||''))); best=prima[0]||cand.sort((a,b)=>String(b.data_inc||'').localeCompare(String(a.data_inc||'')))[0]; }
+    }
+    push(best.id,p);
+  });
+  _mappaAvvisi=m; _mappaFirma=firma; _mappaT=Date.now(); return m;
+}
+function avvisiIncarico(i){ return (mappaAvvisiIncarichi().get(i.id)||[]).filter(p=>p.stato!=='annullato'); }
+function daIncassareIncarico(i){ return Math.round(avvisiIncarico(i).filter(p=>p.stato!=='pagato').reduce((s,p)=>s+importoParcella(p),0)*100)/100; }
+function incassatoAvvisiIncarico(i){ return Math.round(avvisiIncarico(i).reduce((s,p)=>s+(pagamentiParcella(p).length?incassatoParcella(p):(p.stato==='pagato'?dovutoParcella(p):0)),0)*100)/100; }
+function fatturatoIncarico(i){ return Math.round(avvisiIncarico(i).reduce((s,p)=>s+dovutoParcella(p),0)*100)/100; }
+// cella "Da incassare" dell'elenco incarichi
+function cellaDaIncassare(i){
+  const av=avvisiIncarico(i);
+  if(av.length){ const d=daIncassareIncarico(i);
+    return d>0.005?`<span style="color:var(--amber);font-weight:600">${fmt(d)}</span><div class="inc-sub">da ${av.filter(p=>p.stato!=='pagato').length} avvis${av.filter(p=>p.stato!=='pagato').length===1?'o':'i'} emess${av.filter(p=>p.stato!=='pagato').length===1?'o':'i'}</div>`
+      :`<span style="color:var(--green);font-weight:600">${fmt(0)}</span><div class="inc-sub">avvisi tutti incassati</div>`; }
+  const base=getImportoBase(i), s=getSaldo(i);
+  if(!base) return '<span class="text-sm">—</span>';
+  return `<span style="color:var(--ink-soft)">—</span><div class="inc-sub">nessun avviso emesso${s>0.005?' · da fatturare '+fmt(s):''}</div>`;
+}
 
 // ═══ Dettatura vocale: scrive nel campo dove si trova il cursore ═══
 (function(){
