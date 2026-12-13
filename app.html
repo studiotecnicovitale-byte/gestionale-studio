@@ -949,7 +949,7 @@ body[data-page="documento"] .notif-container{bottom:96px}
     Impostazioni
   </div>
   <div class="sidebar-footer">
-    <p>Studio Tecnico Vitale · Gestionale<br><span class="versione" title="Data dell’ultimo aggiornamento del gestionale">Versione del 13/12/2026 ore 11:58<script>if(window.__STV_FONTE==="server")document.write(" · copia di riserva")</script></span></p>
+    <p>Studio Tecnico Vitale · Gestionale<br><span class="versione" title="Data dell’ultimo aggiornamento del gestionale">Versione del 13/12/2026 ore 12:18<script>if(window.__STV_FONTE==="server")document.write(" · copia di riserva")</script></span></p>
   </div>
 </nav>
 <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar(false)"></div>
@@ -5849,7 +5849,17 @@ function handleItemAmountInput(e){
   else if(input.dataset.serviceDescription!==undefined){ const service=item.services[Number(input.dataset.serviceDescription)]; if(service)service.description=input.value; }
   else if(input.dataset.rowAmount!==undefined||input.dataset.rowLabel!==undefined||input.dataset.rowQ!==undefined||input.dataset.rowP!==undefined){
     const r=Number([input.dataset.rowAmount,input.dataset.rowLabel,input.dataset.rowQ,input.dataset.rowP].find(x=>x!==undefined)); aggiornaRiga(index,r);
-  } else item.subtotal=Number(input.value||0);
+  } else { // importo della voce scritto in alto
+    item.subtotal=Math.round(Number(input.value||0)*100)/100;
+    if(item.rows.length<=1){ // una sola riga di calcolo: si aggiorna anche quella
+      if(!item.rows.length) item.rows.push(['Compenso',0,{t:'Compenso',q:'',p:''}]);
+      const m=rigaMeta(item.rows[0]), t=String(m.t||item.rows[0][0]||'Compenso');
+      item.rows[0]=[t,item.subtotal,{t,q:'',p:''}];
+      const box=$('documentItems'), g=sel=>box.querySelector(`input[${sel}="0"][data-index="${index}"]`);
+      const am=g('data-row-amount'); if(am){ am.value=item.subtotal.toFixed(2); am.readOnly=false; am.classList.remove('calcolato'); }
+      const lb=g('data-row-label'); if(lb) lb.value=t; const q=g('data-row-q'); if(q) q.value=''; const pp=g('data-row-p'); if(pp) pp.value='';
+    }
+  }
 }
 // ── Righe di calcolo modificabili: testo, quantità × prezzo cad., importo ──
 const RE_QP=/^(.*?)\s*n\.\s*([\d.,]+)\s*[×x]\s*€\s*([\d.,]+)\s*cad\.?\s*(.*)$/i;
@@ -5902,7 +5912,7 @@ function editorVoce(item,i){
 }
 function renderItems(){
   $('itemCount').textContent=`${state.items.length} ${state.items.length===1?'voce':'voci'}`;
-  $('documentItems').innerHTML=state.items.length?state.items.map((item,i)=>`<article class="document-item-card"><span class="item-index">${i+1}</span><div class="item-main"><b>${esc(item.title)}</b><small>${esc(item.moduleLabel)} · ${item.services.length} ${item.services.length===1?'prestazione':'prestazioni'}</small></div><label class="item-value-field"><span>Importo voce (€)</span><input type="number" step="0.01" data-item-total data-index="${i}" value="${Number(item.subtotal||0).toFixed(2)}"></label><div class="item-tools"><button type="button" data-action="up" data-index="${i}" title="Sposta su" ${i===0?'disabled':''}>↑</button><button type="button" data-action="down" data-index="${i}" title="Sposta giù" ${i===state.items.length-1?'disabled':''}>↓</button><button type="button" data-action="duplicate" data-index="${i}" title="Duplica">⧉</button><button class="remove-item" type="button" data-action="remove" data-index="${i}" title="Rimuovi">×</button></div>${editorVoce(item,i)}${editorRighe(item,i)}</article>`).join(''):'<p class="empty-items">Non hai ancora inserito voci. Configura una prestazione qui sopra e premi “Aggiungi voce al documento”.</p>';
+  $('documentItems').innerHTML=state.items.length?state.items.map((item,i)=>`<article class="document-item-card"><span class="item-index">${i+1}</span><div class="item-main"><b>${esc(item.title)}</b><small>${esc(item.moduleLabel)} · ${item.services.length} ${item.services.length===1?'prestazione':'prestazioni'}</small></div><label class="item-value-field"><span>Importo voce (€)</span><input type="number" step="0.01" data-item-total data-index="${i}" value="${Number(item.subtotal||0).toFixed(2)}"${item.rows.length>1?' readonly class="calcolato" title="Somma delle righe di calcolo: si aggiorna da sola"':''}></label><div class="item-tools"><button type="button" data-action="up" data-index="${i}" title="Sposta su" ${i===0?'disabled':''}>↑</button><button type="button" data-action="down" data-index="${i}" title="Sposta giù" ${i===state.items.length-1?'disabled':''}>↓</button><button type="button" data-action="duplicate" data-index="${i}" title="Duplica">⧉</button><button class="remove-item" type="button" data-action="remove" data-index="${i}" title="Rimuovi">×</button></div>${editorVoce(item,i)}${editorRighe(item,i)}</article>`).join(''):'<p class="empty-items">Non hai ancora inserito voci. Configura una prestazione qui sopra e premi “Aggiungi voce al documento”.</p>';
   rtInit(); qa('#cx-documentItems .rt').forEach(box=>{ const ta=document.getElementById(box.dataset.rt), ed=box.querySelector('.rt-ed'); if(ed&&ta) ed.innerHTML=rich(ta.value); });
   qa('#cx-documentItems details.item-editor').forEach(d=>d.addEventListener('toggle',()=>{ const it=state.items[Number(d.dataset.index)]; if(it) it._aperta=d.open; }));
 }
@@ -5946,7 +5956,7 @@ function renderDocument(t){
   const termsMarkup=`<div class="doc-terms">${termBlock('Esclusioni',exclusions)}${termBlock('Modalità di pagamento',payment)}${termBlock('Conclusioni',conclusions)}${termBlock('Conferimento incarico e privacy',privacy)}${termBlock('Accettazione',acceptance)}${firma}</div>`;
   const items=state.items.map((item,i)=>`<article class="doc-item"><div class="doc-item-title"><div><h3>${i+1}. ${esc(item.title)}</h3><p class="doc-item-meta">${esc(item.moduleLabel)} · ${esc(item.context)}</p></div><strong>${EURO.format(item.subtotal)}</strong></div><div class="doc-section"><h3>${esc(item.servicesHeading||'Prestazioni comprese')}</h3><ol>${item.services.map(s=>`<li><b>${esc(s.title)}</b><br>${esc(s.description)}</li>`).join('')}</ol></div><div class="doc-section"><h3>Calcolo della voce</h3><table class="calc-table"><tbody>${item.rows.map(r=>`<tr><td>${esc(r[0])}</td><td>${EURO.format(r[1])}</td></tr>`).join('')}</tbody><tfoot><tr><td>Totale voce ${i+1}</td><td>${EURO.format(item.subtotal)}</td></tr></tfoot></table></div></article>`).join('');
   const exemptDescription=descrizioneSpese();
-  const bankMarkup=avv&&!(isSpec()&&$('nascondiBanca').checked)?`<section class="doc-bank"><h3>Dati bancari per il pagamento</h3><div class="doc-bank-grid"><p><b>Intestatario</b><span>${esc(intestatarioConto($('bankAccountHolder').value))}</span></p><p><b>Codice fiscale</b><span>${esc(((DB.settings&&DB.settings.studio)||{}).cf||CF_STUDIO)}</span></p><p><b>Istituto bancario</b><span>${esc($('bankName').value.trim()||'—')}</span></p><p><b>IBAN</b><span>${esc($('bankIban').value.trim().toUpperCase()||'—')}</span></p><p><b>BIC / SWIFT</b><span>${esc($('bankBic').value.trim().toUpperCase()||'—')}</span></p></div></section>`:'';
+  const bankMarkup=avv&&!(isSpec()&&$('nascondiBanca').checked)?`<section class="doc-bank"><h3>Dati bancari per il pagamento</h3><div class="doc-bank-grid"><p><b>Intestatario</b><span>${esc(intestatarioConto($('bankAccountHolder').value))}</span></p><p><b>Codice fiscale</b><span>${esc(((DB.settings&&DB.settings.studio)||{}).cf||CF_STUDIO)}</span></p><p><b>Istituto bancario</b><span>${esc($('bankName').value.trim()||'—')}</span></p><p><b>IBAN</b><span>${esc($('bankIban').value.trim().toUpperCase()||'—')}</span></p><p><b>BIC / SWIFT</b><span>${esc($('bankBic').value.trim().toUpperCase()||BIC_CONTO)}</span></p></div></section>`:'';
   const summaryRows=`<tr><td>Compensi e spese delle prestazioni</td><td>${EURO.format(t.subtotal)}</td></tr>${t.sconto?`<tr class="sconto-row"><td>${esc(t.scontoLabel)}</td><td>− ${EURO.format(t.sconto)}</td></tr><tr><td>Imponibile</td><td>${EURO.format(t.imponibile)}</td></tr>`:''}${t.cassaOn?`<tr><td>Contributo integrativo Cassa (${NUM.format(val('pensionRate'))}%)</td><td>${EURO.format(t.pension)}</td></tr>`:''}${t.ivaOn?`<tr><td>IVA (${NUM.format(val('vatRate'))}%)</td><td>${EURO.format(t.vat)}</td></tr>`:''}${t.exempt>0&&!t.separate?`<tr class="exempt-row"><td>${esc(exemptDescription)} · non soggette a IVA ex art. 15, D.P.R. 633/1972</td><td>${EURO.format(t.exempt)}</td></tr>`:''}`;
   const ritRows=t.rit?`<tr class="rit-row"><td>Ritenuta d'acconto 20% (art. 25 D.P.R. 600/1973)</td><td>− ${EURO.format(t.rit)}</td></tr><tr class="netto-row"><td>Netto a pagare</td><td>${EURO.format(t.netto)}</td></tr>`:'';
   const numero=$('numero').value.trim();
@@ -6002,7 +6012,7 @@ function popolaCompila(){
   sp.innerHTML='<option value="">— scegli preventivo —</option>'+DB.preventivi.slice().sort((a,b)=>String(b.data||'').localeCompare(String(a.data||''))||String(b.numero||'').localeCompare(String(a.numero||''),'it',{numeric:true})).map(p=>`<option value="${esc(p.id)}">${esc(p.numero||'')} — ${esc(p.cliente_nome||'')}${p.titolo_interno||p.oggetto?' · '+esc(String(p.titolo_interno||p.oggetto).slice(0,60)):''}</option>`).join('');
 }
 // Il conto è intestato alla persona (lavoratore autonomo): nome e codice fiscale, mai la denominazione dello studio
-const INTESTATARIO_CONTO='Federico Vitale';
+const INTESTATARIO_CONTO='Federico Vitale', BIC_CONTO='BAPPIT21009';
 // il codice fiscale ha già la sua riga nel riquadro bancario: dall'intestatario si toglie qualsiasi C.F. scritto nel campo
 function intestatarioConto(v){
   let t=String(v||'').replace(/[\s,;–—-]*\(?\s*(?:c\.?\s*f\.?|cod(?:ice)?\.?\s*fisc(?:ale)?\.?)\s*[:.]?\s*[A-Z0-9]{16}\s*\)?/gi,'').replace(/[\s,;–—-]*\b[A-Z]{6}\d{2}[A-Z]\d{2}[A-Z]\d{3}[A-Z]\b/gi,'').replace(/[\s,;–—-]+$/,'').trim();
@@ -6024,7 +6034,7 @@ function nuovo(tipo, preset){
   Object.entries(TESTI_DEFAULT).forEach(([k,v])=>{$(k).value=v;});
   if(avviso) Object.entries(TESTI_AVVISO).forEach(([k,v])=>{$(k).value=v;});
   if(avviso) $('assignmentIntro').value=tipo==='specifica'?INTRO_SPEC:INTRO_AVVISO;
-  const b=datiStudioBanca(); $('bankAccountHolder').value=b.holder; $('bankIban').value=b.iban; $('bankName').value=b.bank;
+  const b=datiStudioBanca(); $('bankAccountHolder').value=b.holder; $('bankIban').value=b.iban; $('bankName').value=b.bank; $('bankBic').value=BIC_CONTO;
   $('data').value=today();
   $('numero').value=avviso?nextNumPar():nextNumPrev();
   popolaSelect(); syncDocumentMode();
@@ -6803,7 +6813,7 @@ function modelloDocumento(){
     v2:V2, quadro:!!state.quadro, acconti:avv?asArray(state.acconti).filter(r=>Number(r.imp)>0).map(r=>({d:String(r.d||'').trim(),imp:Number(r.imp)})):[], voci:unisciVociUguali(state.items.map(it=>({title:it.title,module:it.module,subtotal:Number(it.subtotal||0),servicesHeading:it.servicesHeading,services:asArray(it.services).map(s=>({title:s.title,description:V2?pulisciDescrizione(s.description||''):(s.description||'')})),righe:(V2?unisciAccessori(righeDocumento(it)):righeDocumento(it)).map(r=>it.module==='millesimi'?[etichettaMillesimi(r[0],r[1]),r[1]]:r)}))),
     t, cassaPerc:val('pensionRate'), ivaPerc:val('vatRate'),
     descSpese:descrizioneSpese(), spese:speseDoc(),
-    banca:{holder:intestatarioConto($('bankAccountHolder').value),bank:$('bankName').value.trim(),iban:$('bankIban').value.trim().toUpperCase(),bic:$('bankBic').value.trim().toUpperCase(),cf:studio.cf||CF_STUDIO,piva:studio.piva||'02998310235'},
+    banca:{holder:intestatarioConto($('bankAccountHolder').value),bank:$('bankName').value.trim(),iban:$('bankIban').value.trim().toUpperCase(),bic:$('bankBic').value.trim().toUpperCase()||BIC_CONTO,cf:studio.cf||CF_STUDIO,piva:studio.piva||'02998310235'},
     testi, firma:tipo===TIPO_PREV&&plain($('acceptanceText').value).trim().length>0,
     footer:[
       `${nomeStudio} · ${studio.titolare||'Geom. Federico Vitale'} · ${studio.indirizzo||'Via Don Enrico Girardi n° 4'} · ${studio.comune||'37137 Verona (VR)'}`,
