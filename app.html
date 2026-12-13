@@ -949,7 +949,7 @@ body[data-page="documento"] .notif-container{bottom:96px}
     Impostazioni
   </div>
   <div class="sidebar-footer">
-    <p>Studio Tecnico Vitale · Gestionale<br><span class="versione" title="Data dell’ultimo aggiornamento del gestionale">Versione del 13/12/2026 ore 11:49<script>if(window.__STV_FONTE==="server")document.write(" · copia di riserva")</script></span></p>
+    <p>Studio Tecnico Vitale · Gestionale<br><span class="versione" title="Data dell’ultimo aggiornamento del gestionale">Versione del 13/12/2026 ore 11:58<script>if(window.__STV_FONTE==="server")document.write(" · copia di riserva")</script></span></p>
   </div>
 </nav>
 <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar(false)"></div>
@@ -6003,7 +6003,11 @@ function popolaCompila(){
 }
 // Il conto è intestato alla persona (lavoratore autonomo): nome e codice fiscale, mai la denominazione dello studio
 const INTESTATARIO_CONTO='Federico Vitale';
-function intestatarioConto(v){ const t=String(v||'').trim(); return !t||/studio\s+tecnico/i.test(t)?INTESTATARIO_CONTO:t; }
+// il codice fiscale ha già la sua riga nel riquadro bancario: dall'intestatario si toglie qualsiasi C.F. scritto nel campo
+function intestatarioConto(v){
+  let t=String(v||'').replace(/[\s,;–—-]*\(?\s*(?:c\.?\s*f\.?|cod(?:ice)?\.?\s*fisc(?:ale)?\.?)\s*[:.]?\s*[A-Z0-9]{16}\s*\)?/gi,'').replace(/[\s,;–—-]*\b[A-Z]{6}\d{2}[A-Z]\d{2}[A-Z]\d{3}[A-Z]\b/gi,'').replace(/[\s,;–—-]+$/,'').trim();
+  return !t||/studio\s+tecnico/i.test(t)?INTESTATARIO_CONTO:t;
+}
 function datiStudioBanca(){
   const s=(DB.settings&&DB.settings.studio)||{};
   const iban=String(s.iban||'');
