@@ -145,6 +145,7 @@ tbody tr:hover td{background:#faf9f7}
 .doc-card-left .data-doc{font-size:12px;color:var(--ink-soft);margin-top:1px}
 .doc-card-right{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
 .doc-totale{font-family:'DM Mono',monospace;font-size:16px;font-weight:500}
+.avv-forse{font-size:11.5px;color:#9a5a00;background:#fff6e5;border-radius:6px;padding:4px 8px;margin-top:5px;display:inline-block}
 .doc-sub{font-size:11px;color:var(--ink-soft);margin-top:2px;text-align:right}
 .doc-actions{display:flex;gap:6px}
 
@@ -953,7 +954,7 @@ body[data-page="documento"] .notif-container{bottom:96px}
     Impostazioni
   </div>
   <div class="sidebar-footer">
-    <p>Studio Tecnico Vitale · Gestionale<br><span class="versione" title="Data dell’ultimo aggiornamento del gestionale">Versione del 13/12/2026 ore 17:55<script>if(window.__STV_FONTE==="server")document.write(" · copia di riserva")</script></span></p>
+    <p>Studio Tecnico Vitale · Gestionale<br><span class="versione" title="Data dell’ultimo aggiornamento del gestionale">Versione del 13/12/2026 ore 18:33<script>if(window.__STV_FONTE==="server")document.write(" · copia di riserva")</script></span></p>
   </div>
 </nav>
 <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar(false)"></div>
@@ -3193,7 +3194,7 @@ function renderIncDetail(id){
           <div class="riga-totale"><span class="label">Incassato sugli avvisi</span><span class="val num" style="color:var(--green)">${fmt(incassatoAvvisiIncarico(inc))}</span></div>
           <div class="riga-totale" style="font-size:15px"><span class="label" style="font-weight:700;color:${daIncassareIncarico(inc)>0.005?'var(--amber)':'var(--green)'}">DA INCASSARE</span><span class="val num" style="font-weight:700;color:${daIncassareIncarico(inc)>0.005?'var(--amber)':'var(--green)'}">${fmt(daIncassareIncarico(inc))}</span></div>
           <div style="font-size:11px;color:var(--ink-soft);margin-top:2px">Somma dei residui degli avvisi non ancora pagati (importi effettivi, IVA compresa e al netto della ritenuta).</div>`:`<div class="riga-totale"><span class="label" style="color:${saldo>0?'var(--amber)':'var(--green)'}">Ancora da fatturare</span><span class="val num" style="color:${saldo>0?'var(--amber)':'var(--green)'}">${fmt(Math.max(saldo,0))}</span></div>
-          <div style="font-size:11px;color:var(--ink-soft);margin-top:2px">Nessun avviso di parcella emesso per questo incarico.</div>`}
+          <div style="font-size:11px;color:var(--ink-soft);margin-top:2px">Nessun avviso di parcella emesso nel gestionale per questo incarico.</div>${saldo>0.005?`<button class="btn btn-secondary btn-sm" style="margin-top:10px;width:100%" onclick="segnaIncassatoEsterno('${inc.id}')">✓ Avviso fatto fuori dal gestionale: segna incassato</button>`:''}`}
           <div style="margin-top:8px">${badgePagamento(inc)}</div>
           <div style="margin-top:14px">
             <div style="background:var(--paper-border);border-radius:99px;height:6px;overflow:hidden">
@@ -4139,7 +4140,7 @@ function renderStoricoPar(){
       <div class="doc-card-left">
         <div class="num-doc">${p.numero||'—'}${p.formato==='calcolatore'?'<span class="tag-calc">'+(p.tipo_documento==='Specifica delle competenze'?'specifica':'calcolatore')+'</span>':''}${p.fase?'<span class="tag-fase">'+h(p.fase)+'</span>':''}</div>
         <div class="cliente-doc">${p.titolo_interno||p.cliente_nome||'—'}</div>
-        <div class="data-doc">${fmtDate(p.data)} · ${p.cliente_nome||'—'}</div>${p.stato==='annullato'?`<div class="nota-annullo">Annullata il ${fmtDate(p.annullato_il)}${p.annullato_nota?' — '+h(p.annullato_nota):''}</div>`:''}${p.stato!=='annullato'&&pagamentiParcella(p).length?`<div class="pag-info">Incassato ${fmt(incassatoParcella(p))}${p.stato!=='pagato'?' · residuo '+fmt(importoParcella(p)):''}</div>`:''}
+        <div class="data-doc">${fmtDate(p.data)} · ${p.cliente_nome||'—'}</div>${p.stato==='annullato'?`<div class="nota-annullo">Annullata il ${fmtDate(p.annullato_il)}${p.annullato_nota?' — '+h(p.annullato_nota):''}</div>`:''}${p.stato!=='annullato'&&pagamentiParcella(p).length?`<div class="pag-info">Incassato ${fmt(incassatoParcella(p))}${p.stato!=='pagato'?' · residuo '+fmt(importoParcella(p)):''}</div>`:''}${notaForsePagato(p)}
       </div>
       <div class="doc-card-right">
         ${(()=>{ // importo principale = quanto resta da incassare; il totale del documento sotto, in piccolo
@@ -5280,7 +5281,7 @@ function renderDashboard(){
   document.getElementById('kpi-grid').innerHTML=`
     <div class="kpi-card" onclick="vaiIncarichi('aperti')"><div class="kpi-icon" style="background:#e8f7fc;color:#0b7fa8">${ICO.inc}</div><div><div class="kpi-value">${aperti.length}</div><div class="kpi-label">Incarichi aperti</div><div class="kpi-sub">su ${DB.incarichi.length} totali</div></div></div>
     <div class="kpi-card" onclick="vaiIncarichi('scadenze')"><div class="kpi-icon" style="background:#fff4e5;color:#b45309">${ICO.cal}</div><div><div class="kpi-value" style="${scaduti?'color:#b91c1c':''}">${scad.length}</div><div class="kpi-label">Scadenze da gestire</div><div class="kpi-sub">${scaduti?scaduti+' già scadute':'entro 14 giorni'}</div></div></div>
-    <div class="kpi-card" onclick="vaiParcelle('inviato')"><div class="kpi-icon" style="background:#fdecea;color:#b91c1c">${ICO.eur}</div><div><div class="kpi-value num" style="font-size:19px">${fmt(totDaInc)}</div><div class="kpi-label">Parcelle da incassare</div><div class="kpi-sub">${daInc.length} inviate, non pagate</div></div></div>
+    <div class="kpi-card" onclick="vaiParcelle('inviato')"><div class="kpi-icon" style="background:#fdecea;color:#b91c1c">${ICO.eur}</div><div><div class="kpi-value num" style="font-size:19px">${fmt(totDaInc)}</div><div class="kpi-label">Parcelle da incassare</div><div class="kpi-sub">${daInc.length} inviate, non pagate${(()=>{ const f=daInc.filter(p=>forseGiaPagato(p)); return f.length?`<br><span style="color:#9a5a00">⚠ ${f.length} forse già incassat${f.length===1?'a':'e'} (${fmt(f.reduce((s,p)=>s+importoParcella(p),0))})</span>`:''; })()}</div></div></div>
     <div class="kpi-card" onclick="vaiParcelle('pagato')"><div class="kpi-icon" style="background:#e7f8ee;color:#166534">${ICO.ok}</div><div><div class="kpi-value num" style="font-size:19px">${fmt(incAnno)}</div><div class="kpi-label">Incassato ${anno}</div><div class="kpi-sub">parcelle segnate pagate</div></div></div>`;
 
   // Scadenze
@@ -7435,7 +7436,7 @@ function renderIncassi(){
     <div class="inc-head"><b>Avvisi inviati non pagati</b><small>Scadenza: 7 giorni dalla data per gli avvisi nuovi, 30 per quelli del vecchio formato</small></div>
     ${L.map(x=>`<div class="inc-row ${x.rit>0?'scaduta':''}">
       <div class="inc-doc" onclick="openParForm('${h(x.p.id)}')"><b>${h(x.p.numero||'')}</b><small>${d(x.p.data)}</small></div>
-      <div class="inc-cli" onclick="openParForm('${h(x.p.id)}')"><b>${h(x.cli.nome)}</b><small>${h(x.p.titolo_interno||x.p.oggetto||'')}</small></div>
+      <div class="inc-cli" onclick="openParForm('${h(x.p.id)}')"><b>${h(x.cli.nome)}</b><small>${h(x.p.titolo_interno||x.p.oggetto||'')}</small>${notaForsePagato(x.p)}</div>
       <div class="inc-imp num">${fmt(x.imp)}${incassatoParcella(x.p)>0?`<small class="pag-info" style="display:block">già incassati ${fmt(incassatoParcella(x.p))}</small>`:''}</div>
       <div class="inc-rit">${badge(x)}${x.sol.length?`<small>${x.sol.length===1?'sollecitato':'sollecitato '+x.sol.length+' volte'} · ultimo ${d(x.sol[x.sol.length-1])}</small>`:''}</div>
       <div class="inc-act"><button class="btn btn-primary btn-xs" onclick="sollecitaParcella('${h(x.p.id)}')">✉ Sollecito</button><button class="btn btn-secondary btn-xs" onclick="apriPagamenti('${h(x.p.id)}')">€ Acconto</button><button class="btn btn-success btn-xs" onclick="segnaParcellaPagata('${h(x.p.id)}');renderIncassi()">✓ Pagata</button></div>
@@ -7621,7 +7622,37 @@ function cellaDaIncassare(i){
       :`<span style="color:var(--green);font-weight:600">${fmt(0)}</span><div class="inc-sub">avvisi tutti incassati</div>`; }
   const base=getImportoBase(i), s=getSaldo(i);
   if(!base) return '<span class="text-sm">—</span>';
-  return `<span style="color:var(--ink-soft)">—</span><div class="inc-sub">nessun avviso emesso${s>0.005?' · da fatturare '+fmt(s):''}</div>`;
+  if(s<=0.005&&getPagato(i)>0) return `<span style="color:var(--green);font-weight:600">incassato</span><div class="inc-sub">avviso fuori dal gestionale</div>`;
+  return `<span style="color:var(--ink-soft)">—</span><div class="inc-sub">nessun avviso nel gestionale${s>0.005?' · da fatturare '+fmt(s):''}</div>${STATI_CHIUSI.includes(i.stato)&&s>0.005?`<button class="btn btn-secondary btn-xs" style="margin-top:4px" onclick="event.stopPropagation();segnaIncassatoEsterno('${h(i.id)}')" title="Avviso emesso con un altro programma e già incassato">✓ Incassato (avviso esterno)</button>`:''}`;
+}
+
+// ═══ Avvisi di acconto probabilmente già incassati ═══
+// Se un avviso successivo dello stesso cliente detrae "acconti già corrisposti", gli avvisi precedenti ancora "inviati"
+// sono con ogni probabilità già stati pagati: lo segnaliamo, la conferma resta all'utente (✓ Pagata).
+function _chiaviPar(p){ try{ const f=(p.cx&&p.cx.fields)||{}; return _chiaviDoc(f.clientName||[p.cliente_nome,p.cliente_nome2].filter(Boolean).join('\n'),f.clientVat||f.clientTaxCode||p.cliente_cf); }catch(e){ return []; } }
+function forseGiaPagato(p){
+  if(!p||p.stato==='pagato'||p.stato==='annullato'||p.acconti_tot>0) return null;
+  const k=new Set(_chiaviPar(p)); if(!k.size) return null;
+  const dp=String(p.data||'');
+  return (DB.parcelle||[]).find(s=>s.id!==p.id&&s.stato!=='annullato'&&Number(s.acconti_tot)>0&&String(s.data||'')>=dp&&_chiaviPar(s).some(x=>k.has(x)))||null;
+}
+function notaForsePagato(p){ const s=forseGiaPagato(p); return s?`<div class="avv-forse">⚠ Probabilmente già incassato: l'avviso ${h(s.numero||'')} lo detrae come acconto. Se è così, premi «✓ Pagata».</div>`:''; }
+
+// ═══ Incarichi fatturati fuori dal gestionale ═══
+// Avviso emesso con un altro programma e già incassato: si registra l'incasso sull'incarico (resta nei conti dell'anno).
+function incaricoEsternoDaChiudere(i){ return !avvisiIncarico(i).length&&getImportoBase(i)>0&&getSaldo(i)>0.005; }
+function segnaIncassatoEsterno(id){
+  const inc=(DB.incarichi||[]).find(i=>i.id===id); if(!inc) return;
+  const imp=Math.round(getSaldo(inc)*100)/100; if(!(imp>0)) return;
+  const data=prompt(`Incarico ${inc.id} – ${inc.cliente||''}\n\nRegistro l'incasso di ${fmt(imp)} per un avviso di parcella emesso fuori dal gestionale.\nL'importo è modificabile nella scheda dell'incarico (Registra pagamento).\n\nData dell'incasso (gg/mm/aaaa):`, new Date().toLocaleDateString('it-IT'));
+  if(data===null) return;
+  const m=String(data).trim().match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);
+  const iso=m?`${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`:today();
+  inc.pagamenti=asArray(inc.pagamenti).concat({data:iso,importo:imp,note:'Avviso emesso fuori dal gestionale'});
+  inc.pagamento_stato=getStatoPagamento(inc);
+  saveDB(); notify(`Incasso di ${fmt(imp)} registrato su ${inc.id}`,'success');
+  try{ const pg=document.getElementById('pg-incarico-detail'); if(pg&&pg.classList.contains('active')) renderIncDetail(id); }catch(e){}
+  try{ renderIncarichi(); }catch(e){} try{ renderDashboard(); }catch(e){}
 }
 
 // ═══ Dettatura vocale: scrive nel campo dove si trova il cursore ═══
