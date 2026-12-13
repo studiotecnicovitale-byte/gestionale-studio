@@ -949,7 +949,7 @@ body[data-page="documento"] .notif-container{bottom:96px}
     Impostazioni
   </div>
   <div class="sidebar-footer">
-    <p>Studio Tecnico Vitale · Gestionale<br><span class="versione" title="Data dell’ultimo aggiornamento del gestionale">Versione del 13/12/2026 ore 11:41<script>if(window.__STV_FONTE==="server")document.write(" · copia di riserva")</script></span></p>
+    <p>Studio Tecnico Vitale · Gestionale<br><span class="versione" title="Data dell’ultimo aggiornamento del gestionale">Versione del 13/12/2026 ore 11:49<script>if(window.__STV_FONTE==="server")document.write(" · copia di riserva")</script></span></p>
   </div>
 </nav>
 <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar(false)"></div>
@@ -3172,7 +3172,7 @@ function renderIncDetail(id){
           }</div></div>
           <div class="info-block"><div class="info-label">Indirizzo immobile</div><div class="info-value">${inc.ind_cant||'—'}</div></div>
           <div class="info-block"><div class="info-label">Data incarico</div><div class="info-value">${fmtDate(inc.data_inc)||'—'}</div></div>
-          <div class="info-block"><div class="info-label">Scadenza</div><div class="info-value" style="${daysTo(inc.scadenza)!==null&&daysTo(inc.scadenza)<=7?'color:var(--red);font-weight:500':''}">${fmtDate(inc.scadenza)||'—'}</div></div>
+          <div class="info-block"><div class="info-label">Scadenza</div><div class="info-value" style="${daysTo(inc.scadenza)!==null&&daysTo(inc.scadenza)<=7&&!/^sospes/i.test(inc.stato||'')?'color:var(--red);font-weight:500':''}">${fmtDate(inc.scadenza)||'—'}</div></div>
           <div class="info-block"><div class="info-label">Stato</div><div class="info-value">${badgeStato(inc.stato)}</div></div>
           ${inc.note?`<div class="info-block" style="grid-column:1/-1"><div class="info-label">Note</div><div class="info-value" style="white-space:pre-wrap;color:var(--ink-mid)">${inc.note}</div></div>`:''}
         </div>
@@ -5233,6 +5233,9 @@ function ricercaDaTopbar(v){
 
 // ── Utilità economiche ──
 function isAperto(i){return !STATI_CHIUSI.includes(i.stato);}
+// un incarico sospeso non è da fare: niente scadenze, niente "scaduto"
+function isSospeso(i){return /^sospes/i.test(String(i&&i.stato||'').trim());}
+function conScadenza(i){return isAperto(i)&&!isSospeso(i);}
 function parcelleDaIncassare(){return DB.parcelle.filter(p=>p.stato==='inviato');}
 // importoParcella / dovutoParcella / incassatoParcella: vedi pagamenti.js
 function giorniDa(ds){if(!ds) return null;return Math.floor((new Date()-new Date(ds+'T12:00:00'))/86400000);}
@@ -5250,7 +5253,7 @@ function renderDashboard(){
   if(el) el.textContent=new Date().toLocaleDateString('it-IT',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
   const anno=new Date().getFullYear();
   const aperti=DB.incarichi.filter(isAperto);
-  const scad=aperti.filter(i=>{const d=daysTo(i.scadenza);return d!==null&&d<=14;}).sort((a,b)=>new Date(a.scadenza)-new Date(b.scadenza));
+  const scad=aperti.filter(i=>{const d=daysTo(i.scadenza);return conScadenza(i)&&d!==null&&d<=14;}).sort((a,b)=>new Date(a.scadenza)-new Date(b.scadenza));
   const scaduti=scad.filter(i=>daysTo(i.scadenza)<0).length;
   const daInc=parcelleDaIncassare().sort((a,b)=>new Date(a.data||0)-new Date(b.data||0));
   const totDaInc=daInc.reduce((s,p)=>s+importoParcella(p),0);
@@ -5306,7 +5309,7 @@ let incSort={k:'created',dir:'desc'};
 const INC_FILTRI=[
   ['tutti','Tutti',()=>true],
   ['aperti','Aperti',i=>isAperto(i)],
-  ['scadenze','Scadenze',i=>{const d=daysTo(i.scadenza);return isAperto(i)&&d!==null&&d<=14;}],
+  ['scadenze','Scadenze',i=>{const d=daysTo(i.scadenza);return conScadenza(i)&&d!==null&&d<=14;}],
   ['saldo','Da incassare',i=>getImportoBase(i)>0&&getSaldo(i)>0.005],
   ['chiusi','Completati',i=>!isAperto(i)]
 ];
@@ -5347,7 +5350,7 @@ function renderIncarichi(){
   }
   tbody.innerHTML=filtered.map(i=>{
     const d=daysTo(i.scadenza);
-    const aperto=isAperto(i);
+    const aperto=conScadenza(i);
     const scadStyle=aperto&&d!==null&&d<=14?(d<=3?'color:#b91c1c;font-weight:500':'color:var(--amber);font-weight:500'):'';
     const saldo=getSaldo(i),base=getImportoBase(i);
     const c=(DB.settings.stati_colori||{})[i.stato]||'#94a3b8';
