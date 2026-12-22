@@ -954,7 +954,7 @@ body[data-page="documento"] .notif-container{bottom:96px}
     Impostazioni
   </div>
   <div class="sidebar-footer">
-    <p>Studio Tecnico Vitale · Gestionale<br><span class="versione" title="Data dell’ultimo aggiornamento del gestionale">Versione del 13/12/2026 ore 19:11<script>if(window.__STV_FONTE==="server")document.write(" · copia di riserva")</script></span></p>
+    <p>Studio Tecnico Vitale · Gestionale<br><span class="versione" title="Data dell’ultimo aggiornamento del gestionale">Versione del 22/12/2026 ore 08:15<script>if(window.__STV_FONTE==="server")document.write(" · copia di riserva")</script></span></p>
   </div>
 </nav>
 <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar(false)"></div>
@@ -5875,7 +5875,12 @@ function handleItemAmountInput(e){
     const r=Number([input.dataset.rowAmount,input.dataset.rowLabel,input.dataset.rowQ,input.dataset.rowP].find(x=>x!==undefined)); aggiornaRiga(index,r);
   } else { // importo della voce scritto in alto
     item.subtotal=Math.round(Number(input.value||0)*100)/100;
-    if(item.rows.length<=1){ // una sola riga di calcolo: si aggiorna anche quella
+    if(item.rows.length>1){ // più righe: l'importo scritto in alto diventa un'unica riga "Compenso"
+      item.rows=[['Compenso',item.subtotal,{t:'Compenso',q:'',p:''}]];
+      const card=input.closest('.document-item-card'), ed=card&&card.querySelector('.righe-editor');
+      if(ed){ const tmp=document.createElement('div'); tmp.innerHTML=editorRighe(item,index); ed.replaceWith(tmp.firstElementChild); }
+      input.removeAttribute('title');
+    } else { // una sola riga di calcolo: si aggiorna anche quella
       if(!item.rows.length) item.rows.push(['Compenso',0,{t:'Compenso',q:'',p:''}]);
       const m=rigaMeta(item.rows[0]), t=String(m.t||item.rows[0][0]||'Compenso');
       item.rows[0]=[t,item.subtotal,{t,q:'',p:''}];
@@ -5936,7 +5941,7 @@ function editorVoce(item,i){
 }
 function renderItems(){
   $('itemCount').textContent=`${state.items.length} ${state.items.length===1?'voce':'voci'}`;
-  $('documentItems').innerHTML=state.items.length?state.items.map((item,i)=>`<article class="document-item-card"><span class="item-index">${i+1}</span><div class="item-main"><b>${esc(item.title)}</b><small>${esc(item.moduleLabel)} · ${item.services.length} ${item.services.length===1?'prestazione':'prestazioni'}</small></div><label class="item-value-field"><span>Importo voce (€)</span><input type="number" step="0.01" data-item-total data-index="${i}" value="${Number(item.subtotal||0).toFixed(2)}"${item.rows.length>1?' readonly class="calcolato" title="Somma delle righe di calcolo: si aggiorna da sola"':''}></label><div class="item-tools"><button type="button" data-action="up" data-index="${i}" title="Sposta su" ${i===0?'disabled':''}>↑</button><button type="button" data-action="down" data-index="${i}" title="Sposta giù" ${i===state.items.length-1?'disabled':''}>↓</button><button type="button" data-action="duplicate" data-index="${i}" title="Duplica">⧉</button><button class="remove-item" type="button" data-action="remove" data-index="${i}" title="Rimuovi">×</button></div>${editorVoce(item,i)}${editorRighe(item,i)}</article>`).join(''):'<p class="empty-items">Non hai ancora inserito voci. Configura una prestazione qui sopra e premi “Aggiungi voce al documento”.</p>';
+  $('documentItems').innerHTML=state.items.length?state.items.map((item,i)=>`<article class="document-item-card"><span class="item-index">${i+1}</span><div class="item-main"><b>${esc(item.title)}</b><small>${esc(item.moduleLabel)} · ${item.services.length} ${item.services.length===1?'prestazione':'prestazioni'}</small></div><label class="item-value-field"><span>Importo voce (€)</span><input type="number" step="0.01" data-item-total data-index="${i}" value="${Number(item.subtotal||0).toFixed(2)}"${item.rows.length>1?' title="Somma delle righe qui sotto. Se scrive qui un importo, le righe diventano una sola riga “Compenso”."':''}></label><div class="item-tools"><button type="button" data-action="up" data-index="${i}" title="Sposta su" ${i===0?'disabled':''}>↑</button><button type="button" data-action="down" data-index="${i}" title="Sposta giù" ${i===state.items.length-1?'disabled':''}>↓</button><button type="button" data-action="duplicate" data-index="${i}" title="Duplica">⧉</button><button class="remove-item" type="button" data-action="remove" data-index="${i}" title="Rimuovi">×</button></div>${editorVoce(item,i)}${editorRighe(item,i)}</article>`).join(''):'<p class="empty-items">Non hai ancora inserito voci. Configura una prestazione qui sopra e premi “Aggiungi voce al documento”.</p>';
   rtInit(); qa('#cx-documentItems .rt').forEach(box=>{ const ta=document.getElementById(box.dataset.rt), ed=box.querySelector('.rt-ed'); if(ed&&ta) ed.innerHTML=rich(ta.value); });
   qa('#cx-documentItems details.item-editor').forEach(d=>d.addEventListener('toggle',()=>{ const it=state.items[Number(d.dataset.index)]; if(it) it._aperta=d.open; }));
 }
