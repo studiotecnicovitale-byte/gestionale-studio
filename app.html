@@ -954,7 +954,7 @@ body[data-page="documento"] .notif-container{bottom:96px}
     Impostazioni
   </div>
   <div class="sidebar-footer">
-    <p>Studio Tecnico Vitale · Gestionale<br><span class="versione" title="Data dell’ultimo aggiornamento del gestionale">Versione del 30/12/2026 ore 15:35<script>if(window.__STV_FONTE==="server")document.write(" · copia di riserva")</script></span></p>
+    <p>Studio Tecnico Vitale · Gestionale<br><span class="versione" title="Data dell’ultimo aggiornamento del gestionale">Versione del 30/12/2026 ore 18:15<script>if(window.__STV_FONTE==="server")document.write(" · copia di riserva")</script></span></p>
   </div>
 </nav>
 <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar(false)"></div>
@@ -3223,6 +3223,7 @@ function renderIncDetail(id){
     ${prevs.length||pars.length?`
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
       ${prevs.length?`<div class="card"><div class="card-title">Preventivi collegati</div>
+        <button class="btn btn-primary btn-sm" style="margin-bottom:10px" onclick="LETT.apri('${id}')">📜 ${inc.lettera?'Rivedi la lettera d’incarico':'Crea la lettera d’incarico'}</button>
         ${prevs.map(p=>`<div class="doc-card" onclick="openPrevForm('${p.id}')">
           <div class="doc-card-left"><div class="num-doc">${p.numero}</div><div class="cliente-doc">${p.cliente_nome||'—'}</div><div class="data-doc">${fmtDate(p.data)}</div></div>
           <div class="doc-card-right"><div class="doc-totale">${fmt(p.totale)}</div><button class="btn btn-secondary btn-xs" onclick="event.stopPropagation();stampaPrev('${p.id}')">🖨 PDF</button></div>
@@ -3874,6 +3875,7 @@ function creaIncaricoDaPreventivo(id){
   saveDB();
   notify('Creato incarico '+nuovoId+' da preventivo '+(p.numero||''),'success');
   openIncDetail(nuovoId);
+  LETT.apri(nuovoId);
 }
 
 function renderListinoInPrev(){
@@ -6900,6 +6902,316 @@ function anteprimaPdf(){
 }
 
 return { pdfDi, duplicaPer, duplicaParVecchio, inviaEmail, creaVociDaTesto, importaFile, _datiDaImport:datiDaImport, daPreventivo, daIncarico, compila, incaricoCambiato, anteprima:anteprimaPdf, _pdf:()=>creaPdf(), scontoTipo, nuovo, apri, salva, stampa, duplica, copiaVociDa, applicaCliente, tab, esci, FORMATO, _calc:()=>{calculate();return totali();}, _state:()=>state };
+})();
+
+// ═══ LETTERA D'INCARICO: nasce dal preventivo accettato e resta salvata nell'incarico ═══
+const LETT=(()=>{
+  const $l=id=>document.getElementById('lt-'+id);
+  const e=v=>String(v??'').replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));
+  const CLAUSOLE={
+    pratiche:['Pratiche edilizie e catastali',/cila|scia\b|permesso di costruire|pratic[ah]|catast|docfa|sanatori|paesagg|compatibilit|agibilit/i,'Le verifiche si basano sugli atti resi disponibili da enti e Committente. Se emergono difformità, il Professionista può interrompere la pratica fino alla loro regolarizzazione e non è tenuto a firmare dichiarazioni non corrispondenti al vero. L’attività già svolta va compensata.'],
+    dl:['Direzione lavori',/direzione\s+(dei\s+)?lavori/i,'Consiste nella vigilanza periodica sulla conformità delle opere e non richiede presenza continua in cantiere. Organizzazione, mezzi e corretta esecuzione spettano all’impresa.'],
+    sicurezza:['Sicurezza nei cantieri',/sicurezza|\bCS[PE]\b|\bPSC\b|responsabile dei lavori/i,'Il Coordinatore svolge i compiti previsti dal D.Lgs. 81/2008 e non sostituisce datori di lavoro, dirigenti e preposti nella vigilanza quotidiana. Il Committente comunica in anticipo l’inizio dei lavori e l’ingresso di ogni nuova impresa e non fa iniziare attività senza il benestare del Coordinatore. Eventuali ordini di sospensione per ragioni di sicurezza non danno diritto a rimborsi o risarcimenti a carico del Professionista, se giustificati.'],
+    perizie:['Perizie, stime e consulenze di parte',/perizi|stima (giurata|del valore|immobil)|valore di mercato|\bCT[PU]\b|consulenza tecnica/i,'Esprimono un giudizio tecnico basato sugli elementi disponibili alla data di redazione. Il compenso non dipende dall’esito della trattativa, della liquidazione o della causa.'],
+    millesimi:['Tabelle millesimali, computi e capitolati',/millesim|comput[oi]|capitolat/i,'Sono redatti sulla base dei rilievi e dei dati disponibili. Approvazione assembleare e uso verso terzi restano a cura del Committente.']
+  };
+  const TIPI={privato:'Privato',condominio:'Condominio',impresa:'Impresa, professionista o ente'};
+  let incId=null, testoP=null, sporco=false;
+
+  const testoPlain=v=>{ const d=document.createElement('div'); d.innerHTML=/<[a-z]/i.test(String(v||''))?String(v).replace(/<br\s*\/?>|<\/(p|div|li)>/gi,'\n').replace(/<(script|style|img|iframe)[^>]*>/gi,''):e(v); return d.textContent.trim(); };
+  const campiPrev=p=>(p&&p.cx&&p.cx.fields)||{};
+  function preventivoDi(inc){
+    const l=DB.preventivi.filter(p=>p.stato!=='annullato'&&(p.incarico_id===inc.id||(inc.preventivo_id&&p.id===inc.preventivo_id)));
+    return l.find(p=>p.id===inc.preventivo_id)||l.filter(p=>p.stato==='accettato').pop()||l[l.length-1]||null;
+  }
+  function pagamenti(p){
+    const f=campiPrev(p).paymentText; let r=[];
+    if(f) r=testoPlain(f).split('\n');
+    else { let m=p.righe_modalita; if(typeof m==='string'){ try{m=JSON.parse(m);}catch(x){m=[];} } r=asArray(m).map(x=>typeof x==='string'?x:(x.testo||x.desc||x.descrizione||'')); }
+    return r.map(x=>testoPlain(x)).filter(Boolean);
+  }
+  function testoPrestazioni(p){
+    const it=asArray(p.cx&&p.cx.state&&p.cx.state.items);
+    return [p.oggetto,p.titolo_interno,...asArray(p.voci).map(v=>v.desc),...it.flatMap(i=>[i.title,i.moduleLabel,...asArray(i.services).map(s=>s.title)])].map(testoPlain).join(' · ');
+  }
+  function anagrafica(nome){ try{ const a=analizzaCliente(nome); return (a&&ensureClienti().find(x=>_chiaviCliente(x).includes(a.key)))||{}; }catch(x){ return {}; } }
+  function proposta(inc,p){
+    const f=campiPrev(p), nome=[p.cliente_nome,p.cliente_nome2].filter(Boolean).join(' – ')||inc.cliente||'', c=anagrafica(nome), t=testoPrestazioni(p);
+    const tipo=/condomin/i.test(nome)?'condominio':/\b(s\.?r\.?l|s\.?p\.?a|s\.?n\.?c|s\.?a\.?s|soc\.|societ|impresa|studio|comune di|ditta)\b/i.test(nome)||/^\d{11}$/.test(String(p.cliente_piva||p.cliente_cf||'').replace(/\s/g,''))?'impresa':'privato';
+    return { tipo, nome, indirizzo:tipo==='condominio'?(c.indirizzo||p.cliente_indirizzo||''):(c.indirizzo&&c.indirizzo.trim()!==String(p.cliente_indirizzo||'').trim()?c.indirizzo:''), // l'indirizzo del preventivo è quello dell'immobile: per privati e imprese la residenza va confermata
+       cf:p.cliente_cf||p.cliente_piva||inc.cf||c.cf||'', email:p.pec_destinatario||c.email||'',
+      rappr:'', qualita:tipo==='condominio'?'amministratore pro tempore':tipo==='impresa'?'legale rappresentante':'',
+      oggetto:testoPlain(p.oggetto||f.projectTitle||p.titolo_interno||inc.descr), immobile:inc.ind_cant||p.cliente_indirizzo||'',
+      clausole:Object.keys(CLAUSOLE).filter(k=>CLAUSOLE[k][1].test(t)), tempiOn:false, tempi:'', termine:'' };
+  }
+
+  // ── Testo ──  **grassetto**; t: titolo articolo, p: paragrafo, l: elenco
+  function contenuto(d,inc,p){
+    const A=[], cons=d.tipo!=='impresa', rip=cons&&d.ripensamento!==false, cond=d.tipo==='condominio', T=t=>A.push(['t',t]), P=t=>A.push(['p',t]), L=t=>A.push(['l',t]);
+    const pag=pagamenti(p), Q=k=>d.clausole.includes(k), oggetto=d.oggetto.replace(/[\s.;,]+$/,'');
+    T('Art. 1 – Oggetto dell’incarico');
+    P(`1.1 Il Committente affida al Professionista, che accetta, l’incarico relativo a: **${oggetto}**${d.immobile?`, presso l’immobile sito in ${d.immobile}`:''}.`);
+    P('1.2 Le prestazioni sono esclusivamente quelle descritte nel preventivo sopra indicato, già accettato dal Committente, che si allega e forma parte integrante di questo atto. Per prestazioni e compensi vale il preventivo; per tutte le altre condizioni vale il presente atto, che lo completa.');
+    T('Art. 2 – Poteri di chi firma');
+    P('2.1 Chi sottoscrive per conto di altri dichiara e garantisce di averne i poteri e risponde personalmente verso il Professionista se tali poteri mancano.');
+    if(cond) P((d.delibera?`2.2 L’amministratore dichiara di agire in forza della delibera assembleare del **${dataIt(d.delibera)}**, che ha approvato l’incarico e il relativo compenso e che si allega in copia.`:'2.2 Le prestazioni iniziano solo dopo la consegna della copia della delibera assembleare che approva l’incarico e il relativo compenso, salvo gli incarichi che l’amministratore può conferire da solo per legge.')+' In caso di mancato pagamento comunica, su richiesta, i dati dei condòmini morosi.');
+    T('Art. 3 – Prestazioni escluse e aggiuntive');
+    P('3.1 È escluso tutto ciò che non è espressamente indicato nel preventivo. In particolare, se non indicati, sono esclusi:');
+    L('pratiche aggiuntive, varianti, sanatorie e regolarizzazioni di difformità emerse dopo il preventivo;'); L('calcoli strutturali, progetti di impianti, indagini geologiche, prove e saggi;'); L('ricerca ed estrazione di atti presso enti e archivi, e assistenza in contenziosi;'); L('verifica della spettanza di bonus e detrazioni fiscali, che resta a cura del consulente fiscale del Committente.');
+    P('3.2 Le prestazioni aggiuntive, o rese necessarie da richieste del Committente, prescrizioni degli enti, fatti imprevisti o errori di terzi, sono compensate a parte. Il Professionista ne comunica prima il costo e le esegue dopo l’approvazione scritta del Committente, anche via e-mail.');
+    T('Art. 4 – Compenso e spese');
+    P(`4.1 Il compenso è quello indicato nel preventivo, per un totale di **${eurL(p.totale)}**, comprensivo di contributo Cassa Geometri, IVA e spese nella misura ivi riportata, ed è stato determinato in base a natura, importanza e complessità dell’incarico, rese note al Committente.`);
+    P('4.2 Se il compenso è calcolato in percentuale o in base all’importo dei lavori, è adeguato all’importo effettivo risultante dalla contabilità finale.');
+    P('4.3 Sono a carico del Committente diritti, bolli, tributi, sanzioni non imputabili al Professionista e altre spese vive documentate. Il Professionista non è tenuto ad anticiparle.');
+    if(!cons) P('4.4 Se al rapporto si applica la L. 49/2023, il Committente è avvertito che il compenso deve essere giusto, equo e proporzionato alla prestazione e rispettare i parametri di legge, a pena di nullità della relativa pattuizione.');
+    T('Art. 5 – Pagamenti');
+    if(pag.length){ P('5.1 I pagamenti seguono le scadenze del preventivo:'); pag.forEach(L); } else P('5.1 I pagamenti seguono le scadenze indicate nel preventivo.');
+    P('5.2 Ogni importo va versato **entro 7 giorni dalla data dell’avviso di parcella**, con bonifico sul conto indicato nell’avviso.');
+    P('5.3 Se è previsto un acconto alla firma, le prestazioni iniziano dopo il suo incasso; fino ad allora non decorrono termini a carico del Professionista.');
+    P('5.4 Il compenso per le prestazioni svolte è dovuto anche se la pratica viene respinta, i lavori non iniziano o il Committente rinuncia, salvo che ciò dipenda da colpa del Professionista. Una contestazione su singole voci non sospende il pagamento della parte non contestata.');
+    T('Art. 6 – Ritardo nei pagamenti');
+    P(`6.1 **Interessi.** Dalla scadenza decorrono gli interessi di mora ${cons?'nella misura di legge, compresa, dalla domanda giudiziale, quella prevista dall’art. 1284, quarto comma, c.c':'al tasso previsto dal D.Lgs. 231/2002'}. Sono inoltre dovute le spese di recupero documentate.`);
+    P('6.2 **Sospensione.** Se il pagamento non arriva entro 7 giorni dal sollecito scritto, il Professionista può sospendere le prestazioni e trattenere gli elaborati non ancora consegnati, dandone comunicazione scritta. I termini sono prorogati di conseguenza e il Professionista non risponde degli effetti della sospensione legittima.');
+    if(Q('dl')||Q('sicurezza')) P('6.3 **Incarichi di cantiere.** Direzione lavori, coordinamento della sicurezza e responsabile dei lavori non si sospendono: in caso di mancato pagamento il Professionista può recedere con preavviso scritto di almeno 10 giorni e fino a tale data continua a svolgere i propri compiti. Entro la scadenza del preavviso il Committente nomina un sostituto; in mancanza, non fa proseguire i lavori.');
+    P((Q('dl')||Q('sicurezza')?'6.4':'6.3')+' **Risoluzione.** Se il mancato pagamento si protrae per 15 giorni dalla diffida scritta, il contratto si intende risolto. Restano dovuti il compenso per l’attività svolta, le spese e gli interessi.');
+    T('Art. 7 – Obblighi del Committente');
+    P('7.1 Il Committente si impegna a:');
+    L('consegnare entro 10 giorni dalla richiesta i documenti necessari, completi e veritieri;'); L(`garantire l’accesso ai luoghi in sicurezza e avvisare occupanti${cond?' e condòmini':''};`); L('segnalare subito difformità, abusi, vincoli, contenziosi e presenza di amianto di cui sia a conoscenza;'); L('non modificare i luoghi o avviare lavori senza informarne il Professionista;'); L('controllare e firmare in tempo utile gli atti che lo riguardano.');
+    P('7.2 Il Professionista può fare affidamento su documenti e dichiarazioni ricevuti e non risponde delle conseguenze di dati falsi, incompleti o tardivi, salvo errori riconoscibili con l’ordinaria diligenza professionale.');
+    T('Art. 8 – Tempi');
+    if(d.tempiOn&&d.tempi.trim()){
+      P('8.1 Su richiesta del Committente sono indicati i seguenti tempi di esecuzione:'); d.tempi.split('\n').map(x=>x.trim()).filter(Boolean).forEach(L);
+      P('I tempi decorrono dalla disponibilità di tutti i documenti, degli accessi e dell’acconto, se previsto. Per le pratiche presso enti si intendono fino alla presentazione e non comprendono i tempi di risposta degli uffici.');
+    } else P('8.1 Le prestazioni sono svolte nei tempi tecnici necessari in relazione alla natura dell’incarico, a partire dalla disponibilità di tutti i documenti, degli accessi e dell’acconto, se previsto. Eventuali tempi comunicati nel corso dell’incarico sono indicativi, salvo che siano definiti vincolanti per iscritto.');
+    P('8.2 Non sono imputabili al Professionista i ritardi dovuti a enti, imprese, altri tecnici, Committente o forza maggiore.');
+    T('Art. 9 – Svolgimento dell’incarico');
+    P('9.1 Il Professionista opera con la diligenza richiesta dalla natura dell’incarico, in autonomia e nel rispetto delle norme deontologiche. Si impegna a svolgere correttamente la prestazione, ma non garantisce il rilascio di titoli, autorizzazioni o pareri che dipendono da valutazioni di terzi.');
+    P('9.2 Può avvalersi di collaboratori e ausiliari, sotto la propria direzione e responsabilità. Gli specialisti incaricati direttamente dal Committente rispondono in proprio della loro opera.');
+    T('Art. 10 – Responsabilità e polizza');
+    P('10.1 Il Professionista risponde del proprio operato, non di quello di imprese, fornitori, altri tecnici ed enti, né di lavori eseguiti in difformità dalle sue indicazioni.');
+    P('10.2 Il Professionista è assicurato per la responsabilità civile professionale con polizza HDI Italia S.p.A. n. 822029013, massimale € 1.000.000,00, e comunica al Committente le eventuali variazioni.');
+    if(!cons) P('10.3 Il risarcimento eventualmente dovuto dal Professionista è limitato al massimale di polizza. Il limite non si applica in caso di dolo o colpa grave, di danni alla persona, di violazione di norme di ordine pubblico e in ogni altro caso in cui la legge non lo consente.');
+    T('Art. 11 – Condizioni particolari');
+    if(!d.clausole.length) P('Non sono previste condizioni particolari oltre a quelle del preventivo.');
+    Object.keys(CLAUSOLE).filter(Q).forEach(k=>P(`**${CLAUSOLE[k][0]}.** ${CLAUSOLE[k][2]}`));
+    if(Q('dl')||Q('sicurezza')) P('**Prolungamento dei lavori.** Se i lavori superano la durata prevista per cause non imputabili al Professionista, per le prestazioni di cantiere è dovuto un compenso aggiuntivo proporzionato al maggior periodo, comunicato prima e approvato per iscritto.');
+    T('Art. 12 – Recesso');
+    P('12.1 Il Committente può recedere in qualsiasi momento con comunicazione scritta, pagando le spese sostenute e il compenso per l’attività svolta, comprese le fasi avviate, in proporzione al loro avanzamento.');
+    P('12.2 Il Professionista può recedere per giusta causa, con preavviso scritto che eviti pregiudizio al Committente. Sono giusta causa, tra l’altro, il mancato pagamento, la mancata collaborazione, la richiesta di atti contrari alla legge o alla deontologia e i comportamenti gravi che compromettono il rapporto di fiducia. Resta dovuto il compenso per l’attività svolta.');
+    T('Art. 13 – Elaborati e documenti');
+    P('13.1 Il Professionista conserva il diritto d’autore sugli elaborati. Il Committente può usarli per lo scopo dell’incarico dopo il pagamento integrale di quanto dovuto per essi; ogni modifica o altro uso richiede il consenso scritto del Professionista.');
+    P('13.2 I documenti originali del Committente sono restituiti al termine dell’incarico, salvo il tempo strettamente necessario alla tutela dei diritti del Professionista, come previsto dalla legge.');
+    T('Art. 14 – Dati personali e intelligenza artificiale');
+    P('14.1 Titolare del trattamento è il Geom. Federico Vitale (recapiti in epigrafe; e-mail studiotecnicovitale@gmail.com). I dati sono trattati ai sensi del Regolamento UE 2016/679 per eseguire l’incarico, adempiere agli obblighi di legge e tutelare i propri diritti. Il conferimento è necessario per svolgere l’incarico. I dati possono essere comunicati a enti, collaboratori, consulenti, assicurazioni, imprese coinvolte e fornitori di servizi informatici, anche con sede fuori dall’Unione Europea, nel rispetto delle garanzie previste dal Regolamento. Sono conservati per 10 anni dalla fine dell’incarico, salvo obblighi o contenziosi che richiedano un tempo maggiore. L’interessato può chiedere accesso, rettifica, cancellazione, limitazione e portabilità, opporsi al trattamento e proporre reclamo al Garante.');
+    P('14.2 **Uso dell’intelligenza artificiale (art. 13, L. 132/2025).** Il Professionista può avvalersi di sistemi di intelligenza artificiale generativa, come supporto alla redazione di testi ed elaborati; ogni contenuto è da lui verificato prima della consegna e la responsabilità del lavoro resta esclusivamente sua. In tali sistemi possono essere inseriti dati relativi all’incarico, nei limiti di quanto necessario e con esclusione dall’addestramento dei modelli.');
+    T('Art. 15 – Comunicazioni, controversie e foro');
+    P(`15.1 Le comunicazioni sono valide se inviate ai recapiti indicati in epigrafe o comunicati per iscritto. Diffide, risoluzione e recesso vanno inviati con PEC o raccomandata A/R${rip?'; per il ripensamento di cui all’art. 16 basta qualsiasi dichiarazione esplicita':''}. Le modifiche al contratto richiedono la forma scritta.`);
+    P(cons?'15.2 Per ogni controversia è competente il foro previsto dalla legge a tutela del consumatore.':'15.2 Per ogni controversia è competente in via esclusiva il **Foro di Verona**.');
+    P(`15.3 Per quanto non previsto si applicano il Codice civile${cons?',':' e'} l’ordinamento professionale${cons?' e il D.Lgs. 206/2005 (Codice del consumo), le cui tutele prevalgono su ogni clausola contraria':''}.`);
+    if(rip){
+      T('Art. 16 – Diritto di ripensamento del consumatore');
+      P('16.1 Se il contratto è concluso a distanza o fuori dallo studio, il Committente può recedere senza motivazione **entro 14 giorni dalla conclusione del contratto** (30 giorni se concluso durante una visita non richiesta presso la sua abitazione), inviando una dichiarazione esplicita o il modulo allegato.');
+      P('16.2 In caso di recesso il Professionista rimborsa quanto ricevuto entro 14 giorni. Se il Committente ha chiesto espressamente di iniziare subito, paga un importo proporzionale a quanto già svolto. Il diritto si perde quando la prestazione è stata interamente eseguita dopo tale richiesta.');
+    }
+    return A;
+  }
+  function approvazione(d){
+    const cons=d.tipo!=='impresa';
+    const cant=d.clausole.includes('dl')||d.clausole.includes('sicurezza');
+    return 'Il Committente, dopo averle lette, approva specificamente le seguenti clausole: **art. 5.4** (compenso dovuto anche in caso di esito negativo e limiti alla sospensione dei pagamenti); **art. 6.2** (sospensione delle prestazioni ed esonero per i relativi effetti); '+(cant?'**art. 6.3** (recesso dagli incarichi di cantiere per mancato pagamento); **art. 6.4**':'**art. 6.3**')+' (risoluzione per mancato pagamento); **art. 7.2** (esonero per dati errati o tardivi); **art. 8.2** (esonero per ritardi di terzi); '+(cons?'':'**art. 10.3** (limitazione di responsabilità); ')+'**art. 12.2** (recesso del Professionista)'+(cons?'.':'; **art. 15.2** (foro esclusivo).');
+  }
+  // Testo effettivo: quello personalizzato per questo incarico, altrimenti lo standard
+  const impronta=(d,inc,p)=>{ let h=0; const t=JSON.stringify([contenuto(d,inc,p),approvazione(d)]); for(let i=0;i<t.length;i++) h=(h*31+t.charCodeAt(i))|0; return String(h); };
+  const blocchiDi=(d,inc,p)=>d.testo?asArray(d.testo.blocchi).map(b=>[b.k,b.t]):contenuto(d,inc,p);
+  const approvDi=d=>d.testo?String(d.testo.approvazione||''):approvazione(d);
+  // Controlla che gli articoli richiamati dopo le modifiche esistano ancora
+  function controlli(d,inc,p){
+    if(!d.testo) return [];
+    const B=blocchiDi(d,inc,p), out=[], ha=n=>B.some(([k,t])=>k!=='t'&&new RegExp('^\\s*(\\*\\*)?'+n.replace('.','\\.')+'(?!\\d)').test(t));
+    const manca=[...new Set((approvDi(d).match(/\d+\.\d+/g)||[]))].filter(n=>!ha(n));
+    if(manca.length) out.push('L’approvazione specifica richiama '+(manca.length>1?'gli articoli ':'l’articolo ')+manca.join(', ')+', che nel testo non '+(manca.length>1?'ci sono':'c’è')+' più.');
+    if(d.tipo!=='impresa'&&d.ripensamento!==false&&!B.some(([k,t])=>k==='t'&&/\b16\b/.test(t))) out.push('Hai tolto l’articolo 16 ma restano la richiesta di inizio immediato e il modulo: per toglierli spegni la casella del ripensamento.');
+    if(d.testo.base!==impronta(d,inc,p)) out.push('Hai cambiato i dati della lettera dopo aver modificato il testo: il testo personalizzato non si aggiorna da solo.');
+    return out;
+  }
+  const eurL=n=>'€ '+(Number(n)||0).toFixed(2).replace('.',',').replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+  const dataIt=s=>{ try{ return new Intl.DateTimeFormat('it-IT').format(s?new Date(String(s).slice(0,10)+'T12:00:00'):new Date()); }catch(x){ return s||''; } };
+
+  // caratteri che il font del PDF non ha
+  const saf=t=>String(t??'').replace(/[\u2028\u2029\u00a0\t]/g,' ').replace(/\u2212|\u2011/g,'-').replace(/≤/g,'<=').replace(/≥/g,'>=').replace(/[^\x20-\x7e\xa1-\xff–—‘’“”„•…€‹›ŠšŽžŒœŸ™]/g,'');
+  // ── PDF: stessa grafica dei preventivi ──
+  function creaPdf(d,inc,p){
+    const {jsPDF}=window.jspdf, doc=new jsPDF({unit:'mm',format:'a4'}), st=(DB.settings&&DB.settings.studio)||{};
+    const ML=18,W=174,TOP=16,YMAX=270,INK=[33,37,41],AZ=[39,196,241],AZD=[18,155,197],MUT=[88,96,102],SZ=10,LH=1.5; let y=TOP;
+    const pt=s=>s*0.3528, sp=h=>{ if(y+h>YMAX){ doc.addPage(); y=TOP; } };
+    const F=(s,z,c)=>{ doc.setFont('helvetica',s); doc.setFontSize(z); doc.setTextColor(...(c||INK)); };
+    const riga=(c,w,x1=ML,x2=ML+W)=>{ doc.setDrawColor(...c); doc.setLineWidth(w); doc.line(x1,y,x2,y); };
+    const larg=t=>doc.getStringUnitWidth(t,{font:doc.getFont(),fontSize:doc.getFontSize(),doKerning:false})*doc.getFontSize()/doc.internal.scaleFactor;
+    function linee(t,w,z){
+      const toks=[]; saf(t).split(/(\*\*[^*]+\*\*)/).forEach(s=>{ const b=/^\*\*.+\*\*$/.test(s); (b?s.slice(2,-2):s).split(/(\s+)/).forEach(k=>{ if(k) toks.push({t:/^\s+$/.test(k)?' ':k,sp:/^\s+$/.test(k),b}); }); });
+      const out=[]; let ln=[],lw=0; const chiudi=()=>{ while(ln.length&&ln[ln.length-1].sp) ln.pop(); if(ln.length) out.push(ln); ln=[]; lw=0; };
+      // gruppi senza spazi (es. "parola**,") restano uniti
+      const gr=[]; toks.forEach(k=>{ const u=gr[gr.length-1]; if(k.sp) gr.push([k]); else if(u&&!u[0].sp) u.push(k); else gr.push([k]); });
+      gr.forEach(g=>{ g.forEach(k=>{ F(k.b?'bold':'normal',z); k.w=larg(k.t); }); const gw=g.reduce((a,k)=>a+k.w,0);
+        if(g[0].sp){ if(ln.length){ ln.push(g[0]); lw+=gw; } return; }
+        if(lw+gw>w&&ln.length) chiudi();
+        if(gw>w){ F('normal',z); doc.splitTextToSize(g.map(k=>k.t).join(''),w).forEach(x=>{ ln=[{t:x,b:false,w:larg(x)}]; lw=ln[0].w; if(lw>w*0.8) chiudi(); }); return; }
+        ln.push(...g); lw+=gw; });
+      chiudi(); return out;
+    }
+    function par(t,{x=ML,w=W,z=SZ,just=true,dopo=1.6,al}={}){
+      const L=pt(z)*LH, ls=linee(t,w,z); if(ls.length>1&&y+2*L>YMAX) sp(2*L+1);
+      ls.forEach((ln,i)=>{ if(i===ls.length-2&&ls.length>2&&y+L<=YMAX&&y+2*L>YMAX){ doc.addPage(); y=TOP; } sp(L);
+        const nat=ln.reduce((a,k)=>a+k.w,0), g=ln.filter(k=>k.sp).length, ex=just&&i<ls.length-1&&g?(w-nat)/g:0; let xx=al==='c'?x+(w-nat)/2:x;
+        ln.forEach(k=>{ if(!k.sp){ F(k.b?'bold':'normal',z); doc.text(k.t,xx,y+pt(z)*0.82); } xx+=k.w+(k.sp?ex:0); }); y+=L; });
+      y+=dopo;
+    }
+    const titolo=t=>{ F('bold',10.5,AZD); const L=doc.splitTextToSize(saf(t).replace(/\*\*/g,''),W); sp(20+(L.length-1)*4.6); y+=2.6; F('bold',10.5,AZD); L.forEach((x,i)=>{ if(i) y+=4.6; doc.text(x,ML,y+3.6); }); y+=6.4; };
+    const firme=(dx,sx)=>{ y+=3; F('bold',9.5); if(sx) doc.text(sx,ML+37.5,y+3,{align:'center'}); doc.text(dx,ML+W-37.5,y+3,{align:'center'}); y+=17; if(sx) riga([125,133,136],0.3,ML,ML+75); riga([125,133,136],0.3,ML+W-75,ML+W); y+=5; };
+    const cons=d.tipo!=='impresa', rip=cons&&d.ripensamento!==false, nomeStudio=st.nome||'Studio Tecnico Vitale';
+    // intestazione
+    let logoOk=false; if(st.logo){ try{ const pr=doc.getImageProperties(st.logo), lw=Math.min(80,20*pr.width/pr.height), lh=lw*pr.height/pr.width; doc.addImage(st.logo,/^data:image\/jpe?g/i.test(st.logo)?'JPEG':'PNG',ML,y,lw,lh); y+=lh; logoOk=true; }catch(x){} }
+    if(!logoOk){ F('bold',16,AZD); doc.text(nomeStudio,ML,y+8); y+=12; }
+    y+=3; riga(AZ,0.6); y+=9;
+    F('bold',16); doc.text('Conferimento di incarico professionale',ML+W/2,y+4,{align:'center'}); y+=9;
+    F('normal',9.5,MUT); doc.text(`Preventivo n. ${p.numero||'—'} del ${dataIt(p.data_manuale&&/^\d{4}-/.test(p.data_manuale)?p.data_manuale:p.data)}`,ML+W/2,y+3,{align:'center'}); y+=10;
+    const sede=d.tipo==='privato'?'residente in':'con sede in';
+    par('**Tra**',{dopo:1});
+    par(`**${d.nome}**${d.indirizzo?`, ${sede} ${d.indirizzo}`:''}${d.cf?`, C.F./P.IVA ${d.cf}`:''}${d.email?`, PEC/e-mail ${d.email}`:''}${d.rappr?`, rappresentato da ${d.rappr}${d.qualita?` in qualità di ${d.qualita}`:''}`:''}, di seguito “**Committente**”,`);
+    par('**e**',{dopo:1});
+    par('**Geom. Federico Vitale**, con studio in Verona, Via Don Enrico Girardi n. 4, C.F. VTLFRC74T03L781W, P.IVA 02998310235, iscritto all’Albo dei Geometri e Geometri Laureati di Verona al n. 2457, PEC federico.vitale@geopec.it, di seguito “**Professionista**”,');
+    par('si conviene quanto segue.');
+    blocchiDi(d,inc,p).forEach(([k,t],i,v)=>{ if(i&&v[i-1][0]==='l'&&k==='p') y+=1; if(k==='t') titolo(t); else if(k==='p') par(t); else { sp(pt(SZ)*LH); F('normal',SZ); doc.text('–',ML+4,y+pt(SZ)*0.82); par(t,{x:ML+8,w:W-8,dopo:0.7}); } });
+    // firme
+    sp(58); y+=3;
+    par(`Il Committente dichiara di agire ${d.tipo==='condominio'?'come **condominio**, per scopi estranei ad attività d’impresa o professionale':d.tipo==='privato'?'come **consumatore**, per scopi estranei ad attività d’impresa o professionale':'come **impresa, professionista o ente**, nell’ambito della propria attività'}.`);
+    par('Letto, confermato e sottoscritto in duplice originale.  Luogo e data: ______________________________',{just:false});
+    firme('Il Professionista','Il Committente');
+    { const spec=approvDi(d); if(spec.trim()){ sp(34+linee(spec,W,SZ).length*pt(SZ)*LH); titolo('Approvazione specifica delle clausole (artt. 1341 e 1342 c.c.)'); par(spec); firme('Il Committente'); } }
+    if(rip){
+      doc.addPage(); y=TOP;
+      titolo('Richiesta di inizio immediato'); par('Il Committente chiede espressamente che le prestazioni inizino prima della scadenza dei 14 giorni. Riconosce che, se recede, dovrà pagare la parte già svolta e che perderà il diritto di ripensamento quando la prestazione sarà stata interamente eseguita.'); firme('Il Committente');
+      par('**Allegati:** 1) preventivo accettato; 2) modulo di recesso'+(d.tipo==='condominio'?'; 3) copia della delibera assembleare':'')+'.'); y+=5; doc.setLineDashPattern([2,1.5],0); riga([150,150,150],0.3); doc.setLineDashPattern([],0); y+=9;
+      F('bold',13); doc.text('Modulo di recesso',ML+W/2,y+4,{align:'center'}); y+=8; par('Da compilare e restituire solo se si desidera recedere dal contratto (art. 16).',{just:false,al:'c',dopo:5});
+      par('Destinatario: Geom. Federico Vitale, Studio Tecnico Vitale, Via Don Enrico Girardi n. 4, 37137 Verona – e-mail studiotecnicovitale@gmail.com – PEC federico.vitale@geopec.it',{just:false,dopo:4});
+      par(`Con la presente notifico il recesso dal contratto relativo alla fornitura dei seguenti servizi: incarico professionale di cui al preventivo n. ${p.numero||'—'}, relativo a ${d.oggetto.replace(/[\s.;,]+$/,'')}.`,{dopo:5});
+      ['Contratto concluso il','Nome del consumatore','Indirizzo del consumatore','Data','Firma (solo se il modulo è inviato su carta)'].forEach(t=>{ F('normal',SZ); doc.text(t+':',ML,y+4); const x=ML+larg(t+':')+3; y+=5; riga([125,133,136],0.3,x,ML+W); y+=6; });
+    } else { sp(12); par(d.tipo==='condominio'?'**Allegati:** 1) preventivo accettato; 2) copia della delibera assembleare.':'**Allegato:** preventivo accettato.'); }
+    const n=doc.getNumberOfPages(), foot=[`${nomeStudio} · ${st.titolare||'Geom. Federico Vitale'} · ${st.indirizzo||'Via Don Enrico Girardi n° 4'} · ${st.comune||'37137 Verona (VR)'}`,[st.tel?'Tel. '+st.tel:'',st.cell?'Cell. '+st.cell:'',st.email,'P.IVA '+(st.piva||'02998310235'),'C.F. '+(st.cf||'VTLFRC74T03L781W')].filter(Boolean).join(' · '),'WWW.STUDIOTECNICOVITALE.IT'];
+    for(let i=1;i<=n;i++){ doc.setPage(i); doc.setDrawColor(...AZ); doc.setLineWidth(0.5); doc.line(ML,276,ML+W,276); F('bold',7.8,[63,68,70]); foot.forEach((l,j)=>doc.text(l,105,280.5+j*3.7,{align:'center'})); F('normal',7,MUT); doc.text(`Pagina ${i} di ${n}`,ML+W,291.5,{align:'right'}); }
+    return doc;
+  }
+
+  // ── Finestra ──
+  function finestra(){
+    if(document.getElementById('modal-lettera')) return;
+    const c=(id,lab,ph='',cls='')=>`<div class="field ${cls}" id="lt-w-${id}"><label>${lab}</label><input id="lt-${id}" placeholder="${ph}"></div>`;
+    document.body.insertAdjacentHTML('beforeend',`<div class="modal-overlay" id="modal-lettera"><div class="modal" style="max-width:720px;max-height:92vh;overflow:auto">
+      <div class="modal-header"><span class="modal-title" id="lt-titolo">Lettera d’incarico</span><button class="modal-close" onclick="LETT.chiudi()">×</button></div>
+      <div class="modal-body" id="lt-vistaTesto" style="display:none">
+        <p style="font-size:13px;color:var(--ink-mid);margin-bottom:10px">Modifica, aggiungi o togli quello che vuoi: vale solo per questa lettera. Intestazione, dati delle parti e spazi per le firme li mette il gestionale.</p>
+        <div class="rt"><div class="rt-bar"><button type="button" data-lt="bold" title="Grassetto"><b>G</b></button><span class="rt-sep"></span><button type="button" data-lt="h4" title="Trasforma la riga in titolo di articolo">Titolo</button><button type="button" data-lt="p" title="Trasforma la riga in testo normale">Testo</button><button type="button" data-lt="ul" title="Elenco con trattini">Elenco</button><span class="rt-sep"></span><button type="button" data-lt="undo" title="Annulla l’ultima modifica">↶ Annulla</button></div>
+          <div class="rt-ed lt-ed" id="lt-ed" contenteditable="true" style="max-height:46vh;overflow:auto"></div></div>
+        <div class="field" style="margin-top:14px"><label>Approvazione specifica delle clausole (seconda firma)</label><div class="rt"><div class="rt-ed lt-ed" id="lt-edApp" contenteditable="true"></div></div><span class="field-hint">Se togli o rinumeri un articolo, aggiorna anche questo elenco.</span></div>
+        <div class="btn-row" style="margin-top:16px;flex-wrap:wrap"><button class="btn btn-primary" onclick="LETT.salvaTesto()">Salva il testo</button><button class="btn btn-ghost" onclick="LETT.annullaTesto()">Annulla</button><button class="btn btn-ghost" style="color:var(--red)" onclick="LETT.ripristina()">Torna al testo standard</button></div>
+      </div>
+      <div class="modal-body" id="lt-vistaDati"><p id="lt-info" style="font-size:13px;color:var(--ink-mid);margin-bottom:12px"></p>
+      <div class="form-grid">
+        <div class="field form-full"><label>Tipo di committente</label><select id="lt-tipo" onchange="LETT.cambiaTipo()">${Object.entries(TIPI).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></div>
+        ${c('nome','Committente *','','form-full')}${c('indirizzo','Residenza / sede del committente *','Via, CAP e comune','form-full')}${c('cf','C.F. / P.IVA *')}${c('email','PEC o email')}${c('rappr','Firma per il committente *','Nome e cognome')}${c('qualita','In qualità di')}<div class="field form-full" id="lt-w-delibera"><label>Data della delibera assembleare che approva l’incarico</label><input type="date" id="lt-delibera"><span class="field-hint">Senza delibera rischi di non essere pagato: se manca, la lettera dice che inizi solo dopo averla ricevuta.</span></div>
+        ${c('oggetto','Oggetto dell’incarico *','','form-full')}${c('immobile','Immobile / cantiere','Via e comune','form-full')}
+        <div class="field form-full"><label>Clausole particolari da inserire</label><div id="lt-clausole" style="display:flex;flex-direction:column;gap:6px">${Object.entries(CLAUSOLE).map(([k,v])=>`<label style="display:flex;gap:8px;align-items:center;font-size:14px;text-transform:none;letter-spacing:0"><input type="checkbox" value="${k}" style="width:auto"> ${v[0]}</label>`).join('')}</div></div>
+        <div class="field form-full" id="lt-w-ripensamento" style="border-top:1px solid var(--paper-border);padding-top:12px"><label style="display:flex;gap:8px;align-items:center;font-size:14px;text-transform:none;letter-spacing:0"><input type="checkbox" id="lt-ripensamento" style="width:auto"> <b>Inserisci il ripensamento del consumatore</b> (art. 16, inizio immediato e modulo)</label><span class="field-hint">Consigliato se la lettera viene firmata via email. Se lo togli e il cliente recede, rischi di non essere pagato.</span></div>
+        <div class="field form-full" style="border-top:1px solid var(--paper-border);padding-top:12px"><label style="display:flex;gap:8px;align-items:center;font-size:14px;text-transform:none;letter-spacing:0"><input type="checkbox" id="lt-tempiOn" style="width:auto" onchange="LETT.cambiaTempi()"> <b>Indica i tempi di esecuzione</b> (solo se li chiede il cliente)</label></div>
+        <div class="field form-full" id="lt-w-tempi"><label>Tempi per questo incarico *</label><textarea id="lt-tempi" rows="3" placeholder="Una riga per ogni prestazione"></textarea><span class="field-hint">Decorrono da documenti, accessi e acconto; per le pratiche valgono fino alla presentazione.</span></div>
+        <div class="field" id="lt-w-termine"><label>Scadenza nella scheda incarico (facoltativa)</label><input type="date" id="lt-termine"><span class="field-hint">Promemoria interno: non compare nella lettera.</span></div>
+      </div>
+      <p id="lt-avviso" style="display:none;margin-top:14px;padding:10px 12px;border-radius:8px;background:#fff7e6;color:#7a4b00;font-size:13px"></p>
+      <div class="btn-row" style="margin-top:20px;flex-wrap:wrap"><button class="btn btn-primary" onclick="LETT.scarica()">⬇ Salva e scarica PDF</button><button class="btn btn-secondary" onclick="LETT.modificaTesto()">✏ Modifica il testo</button><button class="btn btn-secondary" onclick="LETT.anteprima()">👁 Anteprima</button><button class="btn btn-ghost" onclick="LETT.chiudi()">Più tardi</button></div>
+      </div></div></div>`);
+    document.head.insertAdjacentHTML('beforeend','<style>.lt-ed h4{font-size:14px;color:#129bc5;margin:14px 0 6px;font-weight:700}.lt-ed p{margin:0 0 8px}.lt-ed ul{margin:0 0 8px 20px}.lt-ed li{margin-bottom:3px}</style>');
+    document.querySelectorAll('.lt-ed').forEach(x=>{ x.addEventListener('input',()=>{ sporco=true; }); x.addEventListener('paste',ev=>{ ev.preventDefault(); document.execCommand('insertText',false,(ev.clipboardData||window.clipboardData).getData('text/plain')); }); });
+    document.querySelectorAll('#lt-vistaTesto [data-lt]').forEach(b=>{ b.addEventListener('mousedown',ev=>ev.preventDefault()); b.addEventListener('click',()=>{ const c=b.dataset.lt; if(!document.activeElement||!document.activeElement.classList.contains('lt-ed')) $l('ed').focus(); if(c==='h4'||c==='p') document.execCommand('formatBlock',false,c); else document.execCommand(c==='ul'?'insertUnorderedList':c,false,null); sporco=true; }); });
+  }
+  const TESTI=['tipo','nome','indirizzo','cf','email','rappr','qualita','delibera','oggetto','immobile','tempi','termine'];
+  function apri(id){
+    const inc=DB.incarichi.find(i=>i.id===id); if(!inc) return;
+    const p=preventivoDi(inc); if(!p){ notify('Collega prima un preventivo a questo incarico: la lettera richiama il preventivo','error'); return; }
+    finestra(); incId=id; const d=Object.assign(proposta(inc,p),inc.lettera||{}); d.clausole=asArray(d.clausole);
+    TESTI.forEach(k=>{ $l(k).value=d[k]||''; }); $l('termine').value=(inc.lettera&&inc.scadenza)||d.termine||''; $l('tempiOn').checked=!!d.tempiOn; $l('ripensamento').checked=d.ripensamento!==false;
+    document.querySelectorAll('#lt-clausole input').forEach(x=>{ x.checked=d.clausole.includes(x.value); });
+    testoP=d.testo&&d.testo.blocchi?d.testo:null; vista('dati'); aggiornaAvviso();
+    $l('titolo').textContent='Lettera d’incarico '+inc.id;
+    $l('info').textContent=`Dati presi dal preventivo ${p.numero||''}, totale ${eurL(p.totale)}. Controllali prima di scaricare.`;
+    cambiaTipo(true); cambiaTempi(); openModal('modal-lettera');
+  }
+  function cambiaTipo(iniziale){
+    const t=$l('tipo').value, priv=t==='privato'; ['rappr','qualita'].forEach(k=>{ document.getElementById('lt-w-'+k).style.display=priv?'none':''; }); document.getElementById('lt-w-delibera').style.display=t==='condominio'?'':'none'; document.getElementById('lt-w-ripensamento').style.display=t==='impresa'?'none':'';
+    if(iniziale!==true) $l('qualita').value=t==='condominio'?'amministratore pro tempore':t==='impresa'?'legale rappresentante':'';
+  }
+  function cambiaTempi(){ const on=$l('tempiOn').checked; ['tempi','termine'].forEach(k=>{ document.getElementById('lt-w-'+k).style.display=on?'':'none'; }); }
+  function leggi(){
+    const d={}; TESTI.forEach(k=>{ d[k]=$l(k).value.trim(); }); d.tempiOn=$l('tempiOn').checked; d.ripensamento=$l('ripensamento').checked; d.clausole=[...document.querySelectorAll('#lt-clausole input:checked')].map(x=>x.value);
+    if(d.tipo==='privato'){ d.rappr=''; d.qualita=''; } if(d.tipo!=='condominio') d.delibera='';
+    const manca=[['nome','il committente'],['indirizzo','la residenza o sede del committente'],['cf','il codice fiscale o la partita IVA'],['oggetto','l’oggetto'],...(d.tipo!=='privato'?[['rappr','chi firma per il committente']]:[]),...(d.tempiOn?[['tempi','i tempi di esecuzione']]:[])].find(([k])=>!d[k]);
+    if(manca){ notify('Indica '+manca[1],'error'); $l(manca[0]).focus(); return null; }
+    if(testoP) d.testo=testoP;
+    return d;
+  }
+  function salvaDati(d,inc){ inc.lettera=Object.assign({},d,{aggiornata:new Date().toISOString()}); if(d.tempiOn&&d.termine) inc.scadenza=d.termine; saveDB(); if(currentDetId===inc.id) renderIncDetail(inc.id); }
+  const corrente=()=>{ const inc=DB.incarichi.find(i=>i.id===incId); return inc?{inc,p:preventivoDi(inc)}:null; };
+  // ── Testo personalizzato per singolo incarico ──
+  function vista(v){ document.getElementById('lt-vistaDati').style.display=v==='dati'?'':'none'; document.getElementById('lt-vistaTesto').style.display=v==='testo'?'':'none'; sporco=false; const m=document.querySelector('#modal-lettera .modal'); if(m) m.scrollTop=0; }
+  function aggiornaAvviso(){ const a=document.getElementById('lt-avviso'); a.style.display=testoP?'':'none'; a.textContent='✏ Questa lettera ha un testo personalizzato. Se cambi tipo di committente, clausole, tempi o altri dati, ricontrolla il testo con «Modifica il testo».'; }
+  const inHtml=t=>e(t).replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>');
+  function modificaTesto(){
+    const d=leggi(), k=corrente(); if(!d||!k||!k.p) return;
+    let h='', ul=false; blocchiDi(d,k.inc,k.p).forEach(([t,x])=>{ if(t==='l'&&!ul){ h+='<ul>'; ul=true; } if(t!=='l'&&ul){ h+='</ul>'; ul=false; } h+=t==='t'?`<h4>${inHtml(x)}</h4>`:t==='l'?`<li>${inHtml(x)}</li>`:`<p>${inHtml(x)}</p>`; }); if(ul) h+='</ul>';
+    $l('ed').innerHTML=h; $l('edApp').innerHTML='<p>'+inHtml(approvDi(d))+'</p>';
+    try{ document.execCommand('defaultParagraphSeparator',false,'p'); }catch(x){}
+    vista('testo'); $l('ed').scrollTop=0;
+  }
+  // contenuto dell'editor → blocchi [titolo|paragrafo|elenco] con **grassetto**
+  function leggiEditor(el){
+    const out=[]; let buf='';
+    const pulisci=t=>t.replace(/[\s\u00a0]+/g,' ').replace(/\*\*\s*\*\*/g,'').trim();
+    const chiudi=k=>{ const t=pulisci(buf); buf=''; if(t.replace(/\*/g,'').trim()) out.push({k,t:k==='t'?t.replace(/\*\*/g,''):t}); };
+    const walk=(n,k,b)=>{ n.childNodes.forEach(c=>{
+      if(c.nodeType===3){ const t=c.nodeValue.replace(/\*/g,''); if(t) buf+=b&&t.trim()?t.replace(/^(\s*)([\s\S]*?)(\s*)$/,'$1**$2**$3'):t; return; }
+      if(c.nodeType!==1) return; const T=c.tagName;
+      if(T==='BR'){ chiudi(k); return; }
+      if(T==='UL'||T==='OL'){ chiudi(k); walk(c,'l',b); chiudi('l'); return; }
+      if(/^(P|DIV|LI|H[1-6]|BLOCKQUOTE)$/.test(T)){ chiudi(k); const kk=/^H/.test(T)?'t':T==='LI'?'l':k; walk(c,kk,b); chiudi(kk); return; }
+      walk(c,k,b||T==='B'||T==='STRONG'||/bold|[6-9]00/.test(c.style&&c.style.fontWeight||'')); }); };
+    walk(el,'p',false); chiudi('p'); return out;
+  }
+  function salvaTesto(){
+    testoP=null; const d=leggi(), k=corrente(); if(!d||!k||!k.p){ return; }
+    const blocchi=leggiEditor($l('ed')); if(!blocchi.length){ notify('Il testo è vuoto: scrivi qualcosa o torna al testo standard','error'); return; }
+    const app=leggiEditor($l('edApp')).map(b=>b.t).join(' ');
+    const std=contenuto(d,k.inc,k.p).map(([a,b])=>({k:a,t:b}));
+    if(JSON.stringify(blocchi)!==JSON.stringify(std)||app!==approvazione(d)){ testoP={blocchi,approvazione:app,base:impronta(d,k.inc,k.p)}; d.testo=testoP; }
+    salvaDati(d,k.inc); vista('dati'); aggiornaAvviso();
+    const c=controlli(d,k.inc,k.p); if(c.length) alert('Testo salvato. Controlla questi punti:\n\n• '+c.join('\n\n• ')); else notify(testoP?'Testo salvato per questa lettera':'Nessuna modifica: resta il testo standard','success');
+  }
+  function annullaTesto(){ if(sporco&&!confirm('Uscire senza salvare le modifiche al testo?')) return; vista('dati'); }
+  function ripristina(){
+    if(!confirm('Tornare al testo standard? Le modifiche fatte a questa lettera andranno perse.')) return;
+    testoP=null; const d=leggi(), k=corrente(); if(!d||!k||!k.p) return; salvaDati(d,k.inc); vista('dati'); aggiornaAvviso(); notify('Ripristinato il testo standard','success');
+  }
+  function chiudi(){ if(document.getElementById('lt-vistaTesto').style.display!=='none'&&sporco&&!confirm('Uscire senza salvare le modifiche al testo?')) return; closeModal('modal-lettera'); }
+  function scarica(){
+    const d=leggi(), k=corrente(); if(!d||!k||!k.p) return;
+    const c=controlli(d,k.inc,k.p); if(c.length&&!confirm('Prima di scaricare controlla questi punti:\n\n• '+c.join('\n\n• ')+'\n\nScaricare lo stesso?')) return;
+    try{ const pdf=creaPdf(d,k.inc,k.p); salvaDati(d,k.inc); const nome=`Lettera_incarico_${k.inc.id}_${d.nome}`.replace(/[\\/:*?"<>|]+/g,'_').replace(/\s+/g,'_').slice(0,90)+'.pdf'; pdf.save(nome); closeModal('modal-lettera'); notify('Lettera scaricata: '+nome,'success'); }
+    catch(x){ console.error(x); notify('Lettera non riuscita: '+x.message,'error'); }
+  }
+  function anteprima(){
+    const d=leggi(), k=corrente(); if(!d||!k||!k.p) return;
+    try{ const u=creaPdf(d,k.inc,k.p).output('bloburl'); if(!window.open(u,'_blank')) notify('Il browser ha bloccato l’anteprima: usa «Salva e scarica PDF»','error'); }
+    catch(x){ console.error(x); notify('Anteprima non riuscita: '+x.message,'error'); }
+  }
+  return {apri,cambiaTipo,cambiaTempi,scarica,anteprima,modificaTesto,salvaTesto,annullaTesto,ripristina,chiudi,_controlli:()=>{ const d=leggi(),k=corrente(); return controlli(d,k.inc,k.p); },_pdf:()=>{ const d=leggi(),k=corrente(); return d&&creaPdf(d,k.inc,k.p); },preventivoDi};
 })();
 
 // ═══════════════════════════════════════════════════════════════
