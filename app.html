@@ -954,7 +954,7 @@ body[data-page="documento"] .notif-container{bottom:96px}
     Impostazioni
   </div>
   <div class="sidebar-footer">
-    <p>Studio Tecnico Vitale · Gestionale<br><span class="versione" title="Data dell’ultimo aggiornamento del gestionale">Versione del 22/12/2026 ore 08:15<script>if(window.__STV_FONTE==="server")document.write(" · copia di riserva")</script></span></p>
+    <p>Studio Tecnico Vitale · Gestionale<br><span class="versione" title="Data dell’ultimo aggiornamento del gestionale">Versione del 30/12/2026 ore 15:35<script>if(window.__STV_FONTE==="server")document.write(" · copia di riserva")</script></span></p>
   </div>
 </nav>
 <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar(false)"></div>
@@ -5568,13 +5568,16 @@ const TIPO_SPEC = 'Specifica delle competenze';
 const TIPO_AVVISO_OLD = 'Avviso di parcella / specifica competenze';
 const TIPO_PREV = 'Preventivo di spesa competenze professionali';
 
+// Informativa sull'uso dell'IA: fa parte del testo «Conferimento incarico e privacy» dei soli preventivi nuovi
+const TESTO_IA = "<b>Uso dell'intelligenza artificiale.</b> Il Professionista può avvalersi di sistemi di intelligenza artificiale come supporto alla redazione di testi ed elaborati; ogni contenuto è da lui verificato prima della consegna e la responsabilità del lavoro resta esclusivamente sua. In tali sistemi possono essere inseriti dati relativi all'incarico, nei limiti di quanto necessario e con esclusione dall'addestramento dei modelli.";
+function conTestoIA(v){ return /intelligenza artificiale/i.test(plain(v))?v:(plain(v).trim()?rich(v)+'<br>':'')+TESTO_IA; }
 const TESTI_DEFAULT = {
   assignmentHeadline: '',
   assignmentIntro: 'In riferimento ai colloqui intercorsi, sono con la presente a proporVi la mia migliore offerta per il servizio come sotto specificatamente descritto.',
   exclusionsText: "Sono escluse dal presente preventivo tutte le prestazioni non espressamente indicate.\nLa presente offerta economica è stata formulata sulla base dell'importo presunto dei lavori indicato nel calcolo delle singole voci.\nQualora tale importo dovesse subire variazioni, i compensi professionali saranno conseguentemente rideterminati in misura proporzionale, sulla base dell'importo effettivo e definitivo dei lavori, come risultante dalla contabilità finale.",
   paymentText: "Acconto pari al 30% dell'onorario professionale all'inizio dei lavori.\nSecondo acconto pari al 40% dell'onorario professionale a metà lavori.\nSaldo pari al 30% dell'onorario professionale alla conclusione del cantiere.",
   conclusionsText: "Certi di aver formulato una proposta conforme alle esigenze rappresentate, si resta a disposizione per ogni eventuale chiarimento o integrazione.\nIl presente preventivo potrà essere confermato mediante sottoscrizione per accettazione scritta di conferma dell'incarico.\nLa presente offerta ha validità 60 giorni dalla data di emissione.\nIn attesa di un Vostro cortese riscontro, si porgono distinti saluti.",
-  privacyText: "L'accettazione del presente preventivo costituisce espresso conferimento d'incarico professionale allo Studio Tecnico Vitale per l'esecuzione delle prestazioni sopra indicate, alle condizioni economiche e operative riportate nel presente documento.\nCon la sottoscrizione del presente preventivo, il committente dichiara inoltre di autorizzare il trattamento dei dati personali necessari allo svolgimento dell'incarico professionale, ai sensi del Regolamento UE 2016/679 (GDPR) e della normativa nazionale vigente, limitatamente alle finalità connesse alla gestione dell'incarico, agli adempimenti fiscali, contabili, amministrativi e professionali conseguenti.",
+  privacyText: "L'accettazione del presente preventivo costituisce espresso conferimento d'incarico professionale allo Studio Tecnico Vitale per l'esecuzione delle prestazioni sopra indicate, alle condizioni economiche e operative riportate nel presente documento.<br>Con la sottoscrizione del presente preventivo, il committente dichiara inoltre di autorizzare il trattamento dei dati personali necessari allo svolgimento dell'incarico professionale, ai sensi del Regolamento UE 2016/679 (GDPR) e della normativa nazionale vigente, limitatamente alle finalità connesse alla gestione dell'incarico, agli adempimenti fiscali, contabili, amministrativi e professionali conseguenti.<br>" + TESTO_IA,
   acceptanceText: 'Il sottoscritto committente, letta e compresa la presente proposta, ne accetta espressamente il contenuto e le condizioni.'
 };
 const INTRO_AVVISO='Con la presente si trasmette l’avviso di parcella relativo alle prestazioni professionali svolte, come di seguito specificate.', INTRO_SPEC='Si riporta di seguito la specifica delle competenze professionali relative alle prestazioni svolte, come di seguito dettagliate.';
@@ -6212,7 +6215,8 @@ function duplica(id){
   const rec=DB.preventivi.find(p=>p.id===id)||DB.parcelle.find(p=>p.id===id); if(!rec) return;
   apri(id);
   editingId=null; editingColl=null;
-  // la copia è un documento nuovo: nuova impaginazione e spese su righe
+  // la copia è un documento nuovo: nuova impaginazione, spese su righe e informativa sull'IA
+  if(!isAvviso()){ $('privacyText').value=conTestoIA($('privacyText').value); rtSync(); }
   if(!(Number(state.layout)>=2)){ state.layout=2; righeSpeseModifica(); renderSpese(); }
   $('numero').value=isAvviso()?nextNumPar():nextNumPrev(); $('data').value=today(); $('stato').value='bozza';
   aggiornaTitolo(); calculate();
